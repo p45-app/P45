@@ -62,6 +62,11 @@ struct WidgetSnapshot: Codable, Equatable {
         return locked ? "lock.fill" : "lock.open.fill"
     }
 
+    func lockActionTitle(at date: Date) -> String {
+        guard freshness(at: date) == .fresh, let locked = reportedLock(at: date) else { return "Åpne bil" }
+        return locked ? "Lås opp" : "Lås"
+    }
+
     func lockStatusText(at date: Date) -> String {
         guard let locked = reportedLock(at: date) else { return "Låsestatus ukjent" }
         if freshness(at: date) == .fresh { return locked ? "Låst" : "Ulåst" }

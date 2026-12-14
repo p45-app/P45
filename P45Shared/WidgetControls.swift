@@ -75,7 +75,7 @@ struct WidgetControl: Equatable {
         guard snapshot.availability == .ready, snapshot.vehicleID != nil else {
             return [Self(action: .openApp, title: "Åpne P45", symbol: "arrow.up.forward.app")]
         }
-        let lock = Self(action: .openApp, title: "Låsing", symbol: snapshot.lockSymbol(at: now))
+        let lock = Self(action: .openApp, title: snapshot.lockActionTitle(at: now), symbol: snapshot.lockSymbol(at: now))
         if let activity = snapshot.activity {
             if activity.needsReview(at: now) {
                 return [Self(action: .openApp, title: "Sjekk status", symbol: "arrow.up.forward.app")]

@@ -13,6 +13,6 @@ P45 er en uavhengig SwiftUI-app for en norsk 2021 Hyundai IONIQ 5 Project 45 med
 
 ## Widget
 
-Oppdateringspilen henter status. «Låsing» åpner bilsiden. Trykk på låseraden i appen for å utføre handlingen. Opplåsing av en ekte bil krever enhetsautentisering. Låssymbolet viser siste rapporterte tilstand, og et spørsmålstegn vises mens en låseendring venter på bekreftelse. Klimafavorittene er tilgjengelige i widgeten.
+Oppdateringspilen henter status. «Lås opp» eller «Lås» åpner bilsiden. Når låsestatusen er gammel eller ukjent, står det «Åpne bil». Trykk på låseraden i appen for å utføre handlingen. Opplåsing av en ekte bil krever enhetsautentisering. Låssymbolet viser siste rapporterte tilstand, og et spørsmålstegn vises mens en låseendring venter på bekreftelse. Klimafavorittene er tilgjengelige i widgeten.
 
 Versjon 0.13.1 (bygg 26) bygger på den bevarte 0.12.2-kilden med gjeninnført widgetrettelse. Historiske endringsnotater gjelder sine respektive versjoner. Tredjepartskilder og bildehenvisninger er dokumentert i [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).

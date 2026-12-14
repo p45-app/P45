@@ -74,7 +74,7 @@ app_config = configs('app', {
     'INFOPLIST_KEY_UILaunchScreen_Generation':'YES',
     'INFOPLIST_KEY_UIApplicationSceneManifest_Generation':'YES',
     'INFOPLIST_KEY_UISupportedInterfaceOrientations':'UIInterfaceOrientationPortrait',
-    'MARKETING_VERSION':'0.13.1','CURRENT_PROJECT_VERSION':'26',
+    'MARKETING_VERSION':'0.13.2','CURRENT_PROJECT_VERSION':'27',
     'LD_RUNPATH_SEARCH_PATHS':'$(inherited) @executable_path/Frameworks',
     'ENABLE_TESTABILITY':'YES'})
 test_config = configs('test', {
@@ -90,7 +90,7 @@ widget_config = configs('widget', {
     'CODE_SIGN_ENTITLEMENTS':'P45Widgets/P45Widgets.entitlements',
     'SKIP_INSTALL':'YES','APPLICATION_EXTENSION_API_ONLY':'YES',
     'SWIFT_ACTIVE_COMPILATION_CONDITIONS':'$(inherited) P45_WIDGET_EXTENSION',
-    'MARKETING_VERSION':'0.13.1','CURRENT_PROJECT_VERSION':'26',
+    'MARKETING_VERSION':'0.13.2','CURRENT_PROJECT_VERSION':'27',
     'LD_RUNPATH_SEARCH_PATHS':'$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks'})
 project_config = configs('project', {'P45_APP_BUNDLE_ID':'no.openblue.p45','P45_WIDGET_GROUP':'group.$(P45_APP_BUNDLE_ID)'})
 widget_target = obj('widget-target', f'{{isa = PBXNativeTarget; buildConfigurationList = {widget_config}; buildPhases = ({widget_sources},{widget_frameworks},{widget_resources},); buildRules = (); dependencies = (); name = P45Widgets; productName = P45Widgets; productReference = {widget_product}; productType = "com.apple.product-type.app-extension";}}')

@@ -10,8 +10,8 @@ settings:
     DEVELOPMENT_TEAM: ''
     P45_APP_BUNDLE_ID: no.openblue.p45
     P45_WIDGET_GROUP: group.$(P45_APP_BUNDLE_ID)
-    MARKETING_VERSION: '0.13.1'
-    CURRENT_PROJECT_VERSION: '26'
+    MARKETING_VERSION: '0.13.2'
+    CURRENT_PROJECT_VERSION: '27'
 targets:
   OpenBlue:
     type: application

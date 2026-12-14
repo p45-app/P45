@@ -18,6 +18,25 @@ final class WidgetControlTests: XCTestCase {
         XCTAssertEqual(WidgetControl.resolve(unlocked, small: true, favorite: .winter, now: now).first?.action, .openApp)
     }
 
+    func testLockControlNamesNextActionAndLinksToCar() {
+        var s = snapshot()
+        for small in [true, false] {
+            for locked in [true, false] {
+                s.locked = locked
+                let control = WidgetControl.resolve(s, small: small, favorite: .summer, now: now).first
+                XCTAssertEqual(control?.action, .openApp)
+                XCTAssertEqual(control?.symbol, locked ? "lock.fill" : "lock.open.fill")
+                XCTAssertEqual(control?.title, locked ? "Lås opp" : "Lås")
+            }
+        }
+        XCTAssertEqual(s.lockActionTitle(at: now.addingTimeInterval(300)), "Åpne bil")
+        s.locked = nil
+        XCTAssertEqual(s.lockActionTitle(at: now), "Åpne bil")
+        s.locked = true
+        s.readFailed = true
+        XCTAssertEqual(s.lockActionTitle(at: now), "Åpne bil")
+    }
+
     func testLockSymbolFollowsReportAndUncertainStateIsNeutral() {
         var s = snapshot()
         XCTAssertEqual(s.lockSymbol(at: now), "lock.fill")

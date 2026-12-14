@@ -32,7 +32,7 @@ struct SettingsView: View {
                 Text("Innloggingen fornyes automatisk når Hyundai tillater det. Hvis Hyundai krever ny innlogging, vises innloggingsskjermen. Ved nettverksfeil beholdes nøklene.").font(.footnote).foregroundStyle(.secondary)
             } else {
                 Text("P45").font(.system(size: 36, weight: .light))
-                Text("Versjon 0.13.1").foregroundStyle(.secondary)
+                Text("Versjon 0.13.2").foregroundStyle(.secondary)
                 Text("Uoffisiell klient for myHyundai i Europa. Ikke tilknyttet Hyundai.").font(.footnote)
 
             }
