@@ -1,0 +1,37 @@
+RETTING AV VEHICLES / HTTP 400 / KODE 4002 — 0.1.2
+
+Feilen var i enhetsregistreringen. Førsteversjonen sendte ccsp-device-id
+med en uregistrert tilfeldig ID til notifications/register. Hyundai avviste
+registreringen med 4002. Appen skjulte feilen og brukte den tilfeldige ID-en
+videre, slik at også biloversikten ble avvist.
+
+Kontrollert mot Hyundais offentlige registreringsendepunkt, uten konto:
+samme forespørsel med uregistrert ccsp-device-id -> HTTP 400, resCode 4002.
+samme forespørsel uten ccsp-device-id -> HTTP 200, resCode 0000, utstedt deviceId.
+Ingen konto, passord eller bilkommando var involvert i kontrollen.
+
+ENDRINGER
+- Registrering sender kun tjeneste-/appidentitet og registreringsdata.
+- Appen bruker ID-en Hyundai utsteder. Ingen tilfeldig fallback.
+- En gammel lagret ID repareres ved 4002 når biloversikten leses.
+  Biloversikten prøves på nytt én gang. Bilkommandoer prøves ikke på nytt.
+- Tidligere rettinger og trygge trinn-/feilkodemeldinger er beholdt.
+
+INSTALLASJON PÅ MACEN
+1. Pakk ut denne ZIP-filen.
+2. Finn prosjektmappen du allerede har åpnet i Xcode.
+3. Erstatt OpenBlue/Networking/HyundaiEUClient.swift med filen fra denne ZIP-en.
+   Ikke legg til en ekstra kopi i prosjektet.
+4. Valgfritt: erstatt også OpenBlueTests/ProtocolTests.swift for de nye testene.
+5. Velg iPhonen i Xcode og trykk Cmd+R.
+6. Appen kan åpne biloversikten automatisk med reparert ID. Hvis den viser
+   innloggingsskjermen, prøv innlogging én gang.
+7. Hvis det feiler: send hele den viste feilmeldingen med trinn og kode.
+
+Behold eksisterende prosjektfil og signering. Ingen avinstallasjon er nødvendig.
+
+KONTROLLER
+Swift-syntaks, eksisterende datamodell-/protokollregresjoner og nye
+URLProtocol-tester av vellykket/avvist registrering bestod på Linux.
+Registreringens forskjell med/uten header ble bekreftet mot Hyundai.
+Hele innloggingen og biltilkoblingen er fortsatt ikke testet mot din konto.

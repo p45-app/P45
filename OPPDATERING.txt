@@ -1,0 +1,130 @@
+P45 0.12.2 — BYGGING UTEN SIRI-SPRÅKTRENING
+
+RETTEDE BYGGINNSTILLINGER
+0.12.1 la inn eksplisitte CFBundle-nøkler, men løste ikke den rapporterte feilen.
+Den nye loggen bekrefter at Info.plist behandles før AppIntentsSSUTraining feiler.
+App og widget slår nå av APP_SHORTCUTS_ENABLE_FLEXIBLE_MATCHING, som styrer
+Siris valgfrie språktrening. P45 definerer ingen App Shortcuts-fraser.
+App Intents-metadata for widgetoppsett og knapper beholdes aktivert.
+
+IPA-skriptet bruker også innstillingen direkte i xcodebuild. Det oppdaterte
+scripts/package_ipa.sh kan derfor brukes i en eksisterende 0.12.1-mappe.
+Kjør som før: bash scripts/package_ipa.sh
+Ved vellykket bygging ligger filen i build-ipa/P45.ipa.
+
+Byggeskriptets syntaks og prosjektinnstillinger er kontrollert her.
+Selve Xcode-byggingen må fortsatt bekreftes på Mac; miljøet her har ikke Xcode.
+
+WIDGET MED LÅS OG KLIMA
+
+INSTALLASJON
+Hele prosjektet følger med. Les WIDGET.md. Velg samme Team for OpenBlue og
+P45Widgets. Behold tidligere appidentitet via P45_APP_BUNDLE_ID på prosjektnivå.
+Ved AltStore-installasjon: behold P45Widgets når du blir spurt om extensions.
+IPA-skriptet og alle tidligere endringer følger med.
+
+BRUK
+Liten widget: lås/lås opp og en klimafavoritt. Hold inne → Rediger widget →
+Klimafavoritt for å velge sommer eller vinter. Mellomstor viser begge favoritter.
+Når klima er på, vises Stopp klima. Låseskjermwidgeten viser bare status.
+
+Lås opp åpner appen og krever Face ID/skjermkode. Lås og klima forsøkes direkte
+fra widgeten, gjennom hovedappen. Manglende innlogging eller opptatt app kan
+kreve at P45 åpnes. Ved gammel/ukjent status bruker du Hent status først.
+
+Henter / Sender / Venter betyr arbeid pågår. Bilstatus vises først som endret
+når en ny rapport bekrefter den. Ved Status må sjekkes i P45 åpner du appen og
+henter en nyere avlesning. Kommandoer sendes ikke automatisk på nytt.
+Widgeten har ingen Hyundai-nøkler. iOS kan forsinke opptegning og bakgrunnsarbeid.
+
+Test gjerne i demo først, deretter ved bilen. Hvis gammel widget ikke får
+kontroller/innstillinger, fjern widgeten fra skjermen og legg den til på nytt.
+100 logikk-/simulerte tester består. Native bygging, widgetknapper, Face ID,
+bakgrunnskjøring og virkelig bilrespons må fortsatt testes på Mac/iPhone.
+
+INNLOGGING
+Logg inn én gang etter oppdateringen slik at appen får lagret fornyelsesnøklene.
+Du kan logge ut og inn fra Innstillinger hvis gammel innlogging fortsatt er gyldig.
+Passordet lagres ikke. Nøklene ligger i Nøkkelring på denne iPhonen.
+Deretter forsøker P45 automatisk å fornye innloggingen når det trengs.
+Hyundai kan fortsatt kreve ny innlogging hvis nøklene blir ugyldige.
+
+En vanlig nettverksfeil sletter ikke nøklene. Ved oppstartsfeil kan du trykke
+Prøv lagret innlogging igjen når forbindelsen er tilbake. Ved faktisk avvist
+innlogging vises innloggingsskjermen uten at du må logge ut manuelt først.
+
+STATUS VED ÅPNING
+Etter minst ti minutter borte hentes lagret status fra Hyundai først.
+Er den minst fem minutter gammel, eller mangler tidspunkt, ber appen bilen
+om én fersk avlesning. Ny nok lagret status eller en nettverksfeil utløser
+ikke en automatisk vekking. Et raskt appbytte henter bare lagret status.
+
+Automatiske forsøk har ti minutters sperretid per valgt bil. Manuell trekk-ned
+oppdatering teller også i sperretiden, men kan fortsatt brukes når du ønsker.
+Oppdateringer som overlapper samles til én avlesning. Appen vekker ikke bilen
+løpende mens den er åpen; de vanlige 45-sekunders avlesningene er fra cache.
+
+KOMMANDOER
+Utløpte nøkler fornyes før en ny kommando sendes. Selve kommandoen sendes
+aldri på nytt automatisk som følge av en innloggingsfeil. Hyundais/bilens
+responstid er uendret. Appen skiller fortsatt sendt forespørsel fra bekreftet
+handling og fra sist rapportert bilstatus.
+
+KONTROLL ETTER INSTALLASJON
+1. Logg inn én gang. Åpne igjen etter at tilgangsnøkkelen har utløpt og se om
+   innloggingen fornyes uten e-post/passord. Du trenger ikke dele noen nøkler.
+2. Etter minst ti minutter borte: kontroller at gammel status forsøkes oppdatert.
+3. Bytt raskt ut og inn av appen: det skal ikke starte stadig nye bilvekkinger.
+4. Trekk ned under en automatisk oppdatering: samme avlesning skal fullføres.
+
+66 simulerte/logikktester består. Swift-syntaks og prosjektressurser er kontrollert.
+Full Xcode-bygging og virkelig fornyelse/bilrespons må bekreftes på Mac/iPhone.
+
+PLANLAGT KLIMA — BRUK
+1. Gå til Klima → Avreiseplan. Appen leser bilens to avreiseplaner.
+2. Velg Plan 1 eller Plan 2 og slå på Planlagt klima.
+3. Velg når bilen skal være klar, ukedager, temperatur og eventuell avising.
+   Klokkeslettet er norsk tid. Planen gjentas hver uke på valgte dager.
+4. Skriv bilens firesifrede Bluelink-PIN og trykk Lagre plan.
+   PIN brukes bare for denne lagringen og lagres ikke.
+5. Vent på «Bekreftet fra Hyundai». Kontroller første gang at samme plan
+   også vises i myHyundai eller bilens skjerm.
+
+Bilen bestemmer når oppvarming/kjøling starter før avreise. Dette er ikke
+«start klima på sekundet», og planen er ikke en engangsalarm. Bilen må være
+koblet til en strømførende AC-lader. Når planen er lagret av bilen, trenger
+P45 ikke være åpen. Å avslutte eller slette appen sletter ikke bilens plan.
+
+ENDRE / SLÅ AV
+Åpne samme plan og endre valgene. For å deaktivere klima: slå av Planlagt
+klima og lagre. Avreisetiden beholdes fordi eventuell planlagt lading kan
+bruke samme avreisetid. Rattvarme og setevarme er ikke egne planvalg.
+
+LADING OG EKSISTERENDE PLANER
+Før lagring hentes ferske innstillinger. Endringer siden planen ble åpnet
+stopper lagringen og krever ny innlesing. Den andre konfigurerte planen,
+ladetidsvindu og ladevalg beholdes. Endret avreisetid kan påvirke når en
+allerede planlagt lading skal være ferdig, siden Hyundai deler avreisetiden.
+AC-/DC-ladegrenser sendes ikke med avreiseendringen.
+
+MANGLENDE BEKREFTELSE / FEIL
+«Sendt · ikke verifisert» betyr at endringen kan være sendt, men ennå ikke
+kan bekreftes ved å lese bilens plan. Appen sender ikke kommandoen på nytt.
+Bruk Hent fra bilen. Trykk på det oransje infoikonet for hele feilmeldingen.
+Etter ny innlesing kan Bruk gjeldende plan brukes for å redigere det bilen
+nå viser. Dette trekker ikke tilbake en tidligere sendt kommando.
+Ved PIN-feil: kontroller koden i myHyundai før et nytt manuelt forsøk.
+Ikke send PIN, passord eller token i chatten. Oppgi eventuelt trinn og kode,
+f.eks. SCHEDULE-PIN eller SCHEDULE-WRITE med HTTP-/feilkoden.
+
+TEST
+Prøv først i demomodus. Lagring der påvirker ingen bil og starter ikke klima.
+På bilen: sammenlign innlest plan med myHyundai, velg et avreisetidspunkt
+litt frem i tid, lagre og kontroller tilbakeavlesningen. Test faktisk
+forvarming med AC-kabel tilkoblet. Slå av planen etterpå hvis den kun var en test.
+
+VERIFIKASJON
+Parser-, bevarings-, klokkeslett- og simulerte HTTP-/kontrollertester er kjørt.
+De bekrefter kodeoppførsel, ikke at Hyundai eller bilen har godtatt en faktisk
+kommando. Full Xcode-bygging, iPhone-layout og fysisk avreise/forvarming må
+bekreftes på Mac/iPhone/bil. Ingen bilkommandoer er sendt under utviklingen.

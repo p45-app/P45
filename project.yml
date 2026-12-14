@@ -1,0 +1,69 @@
+name: OpenBlue
+options:
+  bundleIdPrefix: no.openblue
+  deploymentTarget:
+    iOS: '17.0'
+settings:
+  base:
+    APP_SHORTCUTS_ENABLE_FLEXIBLE_MATCHING: NO
+    SWIFT_VERSION: '5.0'
+    DEVELOPMENT_TEAM: ''
+    P45_APP_BUNDLE_ID: no.openblue.p45
+    P45_WIDGET_GROUP: group.$(P45_APP_BUNDLE_ID)
+    MARKETING_VERSION: '0.13.1'
+    CURRENT_PROJECT_VERSION: '26'
+targets:
+  OpenBlue:
+    type: application
+    platform: iOS
+    sources:
+      - path: OpenBlue
+        excludes: [Info.plist, P45.entitlements]
+      - path: P45Shared
+    dependencies:
+      - target: P45Widgets
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(P45_APP_BUNDLE_ID)
+        INFOPLIST_FILE: OpenBlue/Info.plist
+        CODE_SIGN_ENTITLEMENTS: OpenBlue/P45.entitlements
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: P45
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_NSFaceIDUsageDescription: Bekreft identiteten din før bilen låses opp.
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        TARGETED_DEVICE_FAMILY: '1'
+  P45Widgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: P45Widgets
+        excludes: [Info.plist, P45Widgets.entitlements]
+      - path: P45Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(P45_APP_BUNDLE_ID).widgets
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: P45Widgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: P45Widgets/P45Widgets.entitlements
+        INFOPLIST_KEY_CFBundleDisplayName: P45
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) P45_WIDGET_EXTENSION
+        TARGETED_DEVICE_FAMILY: '1'
+  OpenBlueTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [OpenBlueTests]
+    dependencies:
+      - target: OpenBlue
+schemes:
+  OpenBlue:
+    build:
+      targets:
+        OpenBlue: all
+    test:
+      targets: [OpenBlueTests]

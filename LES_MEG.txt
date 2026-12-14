@@ -1,0 +1,1 @@
+P45 0.12.2: Start med OPPDATERING.txt og WIDGET.md. Hele prosjektet følger med.

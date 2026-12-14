@@ -1,0 +1,18 @@
+Current artwork in P45 0.9.1:
+- CarProfile: side-profile image supplied in chat, with background adapted
+  using the image editing tool in 0.9.0.
+- p45-car-status.svg: byte-identical uploaded p45-car-status-2.svg. One source
+  supplies all six optional openings. Native SwiftUI Canvas renders vectors
+  with dynamic per-group visibility; no raster variants or 3D assets.
+- P45Brand and AppIcon remain the same front-facing artwork.
+
+Historical artwork notes (older front/rear images and model not in app):
+
+P45 0.3 uses generated silver IONIQ 5 illustrations, front and rear, edited to match snowflake wheels.
+Wheel pattern visual reference: https://response.jp/article/2022/03/05/354885.html
+The third-party wheel photograph is not bundled. The images are illustrations,
+not precise manufacturer renders or live camera photographs of the user's car.
+The former CC BY-NC IONIQ 5 N USDZ model is no longer bundled or loaded in 0.3.
+Earlier attribution notices are retained as project history.
+
+0.5: The attributed rigged IONIQ 5 N model is restored via native SceneKit geometry/materials. The images remain bundled for prior/illustration views but are no longer the home car view. See THIRD_PARTY_NOTICES for model attribution and CC BY-NC terms.

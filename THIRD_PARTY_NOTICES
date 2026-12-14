@@ -1,0 +1,68 @@
+Hyundai-Kia-Connect/hyundai_kia_connect_api
+https://github.com/Hyundai-Kia-Connect/hyundai_kia_connect_api
+Reference commit: 270417a49efbde9bc9954b00d93a7eb71354c758
+EU protocol constants/algorithms and anonymized IONIQ 5 status fixture.
+Fixture source: kia_uvo issue #1031, as recorded in fixture metadata.
+
+MIT License
+
+Copyright (c) 2021, Fuat Akgun
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Historical 3D vehicle model (removed from runtime resources in P45 0.9.0):
+Model Information:
+* title:	2024 Hyundai Ioniq 5 N
+* source:	https://sketchfab.com/3d-models/2024-hyundai-ioniq-5-n-8d16325eb7974a948627b3cd77f30f52
+* author:	Ddiaz Design (https://sketchfab.com/ddiaz-design)
+
+Model License:
+* license type:	CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+* requirements:	Author must be credited. No commercial use.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "2024 Hyundai Ioniq 5 N" (https://sketchfab.com/3d-models/2024-hyundai-ioniq-5-n-8d16325eb7974a948627b3cd77f30f52) by Ddiaz Design (https://sketchfab.com/ddiaz-design) licensed under CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+Adaptation: Open Blue car.glb, converted to USDZ for P45; charging cable omitted, static closed-body pose, material/texture conversion. This is an IONIQ 5 N illustration, not an exact P45.
+
+P45 0.5 reintroduces the attributed car geometry with original hinge pivots. Adapted to native SceneKit buffers/materials and re-framed; ground shadow quad and cable omitted. CC BY-NC 4.0 still applies to the model.
+
+P45 0.7.2: Blender material cleanup, authored normal/texture export, static
+seatbelt/interior rig repair, exterior emblem/lettering and rear-wiper removal,
+and a plain display plate. Original six hinge pivots retained. These adaptations
+remain subject to the original model's CC BY-NC 4.0 license and attribution.
+
+P45 0.7.3: additional static reparenting of B/C-pillar inserts, seat-base
+parts and a roof-lining fragment that were included in animated door groups.
+No further geometry removed. CC BY-NC 4.0 attribution and restrictions retained.
+
+P45 0.8.0 native departure schedules: protocol shape and legacy EU field
+mapping adapted from hyundai_kia_connect_api ApiImplType1 / KiaUvoApiEU (MIT).
+Original anonymized IONIQ 5 issue-1031 status fixture reused for tests.
+
+P45 0.9.0 vehicle photograph: supplied by the user in chat; background blended
+using the image generation/editing tool for the static CarProfile asset.
+The following retained Blender scripts refer to the historical licensed model;
+the model, textures and SceneKit rendering are no longer shipped in the app.
+
+P45 0.9.1 status icon: p45-car-status-2.svg supplied by the user in chat,
+bundled unchanged as p45-car-status.svg and drawn dynamically in SwiftUI.
+
+P45 0.10.0: CCI token refresh field mapping and CCS re-exchange flow adapted
+from hyundai_kia_connect_api KiaUvoApiEU (MIT; attribution above).
