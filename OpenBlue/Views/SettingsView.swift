@@ -28,7 +28,7 @@ struct SettingsView: View {
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("Done", "Ferdig")) { dismiss() } } }
     }
 
-    private func section<Content: View>(_ title: String, _ symbol: String, @ViewBuilder content: @escaping () -> Content) -> some View {
+    @ViewBuilder private func section<Content: View>(_ title: String, _ symbol: String, @ViewBuilder content: @escaping () -> Content) -> some View {
         NavigationLink {
             VStack(alignment: .leading, spacing: 20) {
                 content()
