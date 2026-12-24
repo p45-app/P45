@@ -272,3 +272,13 @@ private final class AuthProtocol: URLProtocol {
         client?.urlProtocolDidFinishLoading(self)
     }
 }
+
+final class SigningProfileTests: XCTestCase {
+    func testExpiryFromEmbeddedProfile() throws {
+        let expires = Date(timeIntervalSince1970: 1800000000)
+        let xml = try PropertyListSerialization.data(fromPropertyList: ["ExpirationDate": expires], format: .xml, options: 0)
+        let profile = Data([0xff, 0x00]) + xml + Data([0x01, 0xff])
+        XCTAssertEqual(SigningMonitor.expiration(in: profile), expires)
+        XCTAssertNil(SigningMonitor.expiration(in: Data("invalid".utf8)))
+    }
+}

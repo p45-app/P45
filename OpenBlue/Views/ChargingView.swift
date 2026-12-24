@@ -14,25 +14,25 @@ struct ChargingView: View {
                 CompactStatusLine()
                 BatterySummary(compact: compact)
                 HStack {
-                    Text("Ladegrenser").font(.title3.weight(.medium))
+                    Text("Charge limits").font(.title3.weight(.medium))
                     Spacer()
-                    Button { details = true } label: { Image(systemName: "info.circle") }.accessibilityLabel("Om ladegrenser")
+                    Button { details = true } label: { Image(systemName: "info.circle") }.accessibilityLabel("About charge limits")
                 }
-                limit("AC · hjemmelading", value: $ac)
-                limit("DC · hurtiglading", value: $dc)
+                limit("AC · Home charging", value: $ac)
+                limit("DC · Fast charging", value: $dc)
                 Spacer(minLength: 0)
-                Button { confirmSave = true } label: { Text("Lagre ladegrenser").frame(maxWidth: .infinity).padding(8) }
+                Button { confirmSave = true } label: { Text("Save charge limits").frame(maxWidth: .infinity).padding(8) }
                     .buttonStyle(.borderedProminent).disabled(store.busy)
             }.padding(.horizontal, 22).padding(.vertical, compact ? 8 : 14)
         }.background(Color.appBackground)
             .onAppear { loadLimits() }
             .onChange(of: store.status.acLimit) { _, _ in if !edited { loadLimits() } }
             .onChange(of: store.status.dcLimit) { _, _ in if !edited { loadLimits() } }
-            .confirmationDialog("Lagre AC \(Int(ac)) % og DC \(Int(dc)) %?", isPresented: $confirmSave, titleVisibility: .visible) {
-                Button("Lagre") { Task { await store.perform(.chargeLimits(ac: Int(ac), dc: Int(dc))); edited = false } }
+            .confirmationDialog("Save AC \(Int(ac))% and DC \(Int(dc))%?", isPresented: $confirmSave, titleVisibility: .visible) {
+                Button("Save") { Task { await store.perform(.chargeLimits(ac: Int(ac), dc: Int(dc))); edited = false } }
             }
             .sheet(isPresented: $details) {
-                InformationSheet(title: "Ladegrenser", text: "AC er vanlig lading hjemme og på destinasjonsladere. DC er hurtiglading. Grensen bestemmer når bilen stopper ladingen.\n\nEn lavere grense til hverdags kan være skånsomt for batteriet. Øk ved behov før en langtur. Endringen sendes først når du trykker Lagre.\n\nLadeluke og fjernstyrt batteriforvarming er ikke aktivert i denne versjonen.")
+                InformationSheet(title: "Charge limits", text: "AC is for home and destination charging. DC is for fast charging. The car stops charging at the selected limit. A lower daily limit can help protect the battery. Increase it before longer trips.")
             }
     }
     private func loadLimits() {

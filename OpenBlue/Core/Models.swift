@@ -92,12 +92,12 @@ enum CarPanel: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .frontLeft: return "Venstre fordør"
-        case .frontRight: return "Høyre fordør"
-        case .rearLeft: return "Venstre bakdør"
-        case .rearRight: return "Høyre bakdør"
+        case .frontLeft: return "Front left door"
+        case .frontRight: return "Front right door"
+        case .rearLeft: return "Rear left door"
+        case .rearRight: return "Rear right door"
         case .hood: return "Frunk"
-        case .tailgate: return "Bakluke"
+        case .tailgate: return "Tailgate"
         }
     }
 }
@@ -113,9 +113,9 @@ enum CarPanelState: Equatable {
     }
     var title: String {
         switch self {
-        case .open: return "Åpen"
-        case .closed: return "Lukket"
-        case .unknown: return "Ukjent"
+        case .open: return "Open"
+        case .closed: return "Closed"
+        case .unknown: return "Unknown"
         }
     }
 }
@@ -144,9 +144,9 @@ struct CarPanels: Equatable {
     var open: [CarPanel] { CarPanel.allCases.filter { self[$0] == true } }
     var complete: Bool { CarPanel.allCases.allSatisfy { self[$0] != nil } }
     var summary: String {
-        if open.count == 1 { return "\(open[0].title) åpen" + (complete ? "" : " · delvis status") }
-        if open.count > 1 { return "\(open.count) dører/luker åpne" + (complete ? "" : " · delvis status") }
-        return complete ? "Dører og luker lukket" : "Dør-/lukestatus delvis eller ukjent"
+        if open.count == 1 { return "\(open[0].title) open" + (complete ? "" : " · partial status") }
+        if open.count > 1 { return "\(open.count) doors or hatches open" + (complete ? "" : " · partial status") }
+        return complete ? "Doors and hatches closed" : "Door status incomplete"
     }
 }
 
@@ -186,15 +186,15 @@ enum ClimateDisplayState: Equatable {
 
     var title: String {
         switch self {
-        case .on: return "Klima er på"
-        case .off: return "Klima er av"
-        case .staleOn: return "Sist rapportert: på"
-        case .staleOff: return "Sist rapportert: av"
-        case .unknown: return "Klimastatus ukjent"
-        case .starting: return "Starter klima …"
-        case .stopping: return "Stopper klima …"
-        case .waitingForOn: return "Start bekreftet · venter på ny status"
-        case .waitingForOff: return "Stopp bekreftet · venter på ny status"
+        case .on: return "Climate on"
+        case .off: return "Climate off"
+        case .staleOn: return "Last reported on"
+        case .staleOff: return "Last reported off"
+        case .unknown: return "Climate unknown"
+        case .starting: return "Starting climate …"
+        case .stopping: return "Stopping climate …"
+        case .waitingForOn: return "Start confirmed · awaiting status"
+        case .waitingForOff: return "Stop confirmed · awaiting status"
         }
     }
     var pending: Bool {
@@ -209,11 +209,11 @@ enum CarCommand {
 
     var label: String {
         switch self {
-        case .lock: return "Låsing"
-        case .unlock: return "Opplåsing"
-        case .climateStart: return "Start av klima"
-        case .climateStop: return "Stopp av klima"
-        case .chargeLimits: return "Ladegrenser"
+        case .lock: return "Lock"
+        case .unlock: return "Unlock"
+        case .climateStart: return "Climate start"
+        case .climateStop: return "Climate stop"
+        case .chargeLimits: return "Charge limits"
         }
     }
 }
@@ -256,23 +256,23 @@ struct ClimateButtonPresentation: Equatable {
     var title: String? {
         switch phase {
         case .ready, .stale: return nil
-        case .starting: return "Starter …"
-        case .waitingForOn, .waitingForOff: return "Venter på status"
+        case .starting: return "Starting …"
+        case .waitingForOn, .waitingForOff: return "Awaiting status"
         case .running:
             switch season {
-            case .summer: return "Sommerklima på"
-            case .winter: return "Vinterklima på"
-            case nil: return "Klima på"
+            case .summer: return "Summer climate on"
+            case .winter: return "Winter climate on"
+            case nil: return "Climate on"
             }
-        case .stopping: return "Stopper …"
+        case .stopping: return "Stopping …"
         }
     }
     var detail: String? {
         switch phase {
-        case .starting, .stopping: return "Venter på bilen"
-        case .waitingForOn: return "Start bekreftet"
-        case .waitingForOff: return "Stopp bekreftet"
-        case .stale: return "Sist meldt på"
+        case .starting, .stopping: return "Waiting for car"
+        case .waitingForOn: return "Start confirmed"
+        case .waitingForOff: return "Stop confirmed"
+        case .stale: return "Last reported on"
         default: return nil
         }
     }
@@ -286,7 +286,7 @@ enum AppTab: Hashable { case car, climate, charging, map }
 enum PresetSeason: String, Codable, CaseIterable, Identifiable {
     case summer, winter
     var id: String { rawValue }
-    var title: String { self == .summer ? "Sommer" : "Vinter" }
+    var title: String { self == .summer ? "Summer" : "Winter" }
     var symbol: String { self == .summer ? "sun.max.fill" : "snowflake" }
 }
 
@@ -321,7 +321,7 @@ struct ClimatePresets: Codable, Equatable {
         return value
     }
     func save(to defaults: UserDefaults = .standard) throws {
-        guard summer.isValid, winter.isValid else { throw CarError.message("Ugyldig temperatur i klimafavoritt.") }
+        guard summer.isValid, winter.isValid else { throw CarError.message("Invalid preset temperature.") }
         defaults.set(try JSONEncoder().encode(self), forKey: Self.storageKey)
     }
 }
@@ -334,9 +334,9 @@ enum CarError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .message(let text): return text
-        case .commandRejected: return "Bilen kunne ikke utføre kommandoen."
-        case .authenticationRequired: return "Hyundai krever ny innlogging. Logg inn igjen for å fortsette."
-        case .commandUnconfirmed: return "Ingen bekreftelse fra bilen ennå. Kommandoen kan fortsatt bli utført. Kontroller myHyundai før du prøver igjen."
+        case .commandRejected: return "The car could not complete the command."
+        case .authenticationRequired: return "Hyundai requires you to sign in again."
+        case .commandUnconfirmed: return "The car has not confirmed the command yet. Check myHyundai before trying again."
         }
     }
 }

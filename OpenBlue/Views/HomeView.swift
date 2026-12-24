@@ -18,7 +18,7 @@ struct HomeView: View {
                 HStack(spacing: 12) { quickPreset(.summer); quickPreset(.winter) }
                 if showStop {
                     Button { Task { await store.perform(.climateStop) } } label: {
-                        Label("Stopp klima", systemImage: "power").frame(maxWidth: .infinity).padding(.vertical, 4)
+                        Label("Stop climate", systemImage: "power").frame(maxWidth: .infinity).padding(.vertical, 4)
                     }.buttonStyle(.bordered).tint(.orange).disabled(store.busy)
                 }
                 Spacer(minLength: 0)
@@ -33,17 +33,17 @@ struct HomeView: View {
                 Image(systemName: store.status.locked.map { $0 ? "lock.fill" : "lock.open.fill" } ?? "questionmark.circle")
                     .font(.system(size: 19))
                     .foregroundStyle(store.status.locked == true ? Color.mint : .orange)
-                Text(store.status.locked.map { $0 ? "Låst" : "Ulåst" } ?? "Låsestatus ukjent")
+                Text(store.status.locked.map { $0 ? "Locked" : "Unlocked" } ?? "Lock unknown")
                     .font(.system(size: 20, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
                 if store.demo { Text("DEMO").font(.system(size: 9, weight: .bold)).foregroundStyle(.orange) }
                 Spacer(minLength: 0)
-                Text(store.status.locked.map { $0 ? "Lås opp" : "Lås bilen" } ?? "Hent status")
+                Text(store.status.locked.map { $0 ? "Unlock" : "Lock car" } ?? "Refresh status")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
             }.frame(minHeight: 44).contentShape(Rectangle())
         }.buttonStyle(.plain).disabled(store.busy)
-            .accessibilityLabel("Bilens lås. " + (store.status.locked.map { $0 ? "Sist rapportert låst" : "Sist rapportert ulåst" } ?? "Status ukjent"))
-            .accessibilityHint(store.status.locked.map { $0 ? "Låser opp etter identitetskontroll" : "Låser bilen" } ?? "Henter fersk status uten å sende låsekommando")
+            .accessibilityLabel("Car lock. " + (store.status.locked.map { $0 ? "Last reported locked" : "Last reported unlocked" } ?? "Status unknown"))
+            .accessibilityHint(store.status.locked.map { $0 ? "Unlocks after authentication" : "Locks the car" } ?? "Refreshes status only")
     }
 
     private func quickPreset(_ season: PresetSeason) -> some View {
@@ -62,11 +62,11 @@ struct BatterySummary: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(store.status.rangeKM.map { "\(Int($0)) km" } ?? "— km").font(.system(size: 20, weight: .medium))
-                    Text(store.status.charging == true ? "Lader" : "Estimert rekkevidde").font(.system(size: 10)).foregroundStyle(store.status.charging == true ? .mint : .secondary)
+                    Text(store.status.charging == true ? "Charging" : "Estimated range").font(.system(size: 10)).foregroundStyle(store.status.charging == true ? .mint : .secondary)
                 }
             }
             ProgressView(value: store.status.battery ?? 0, total: 100).tint(.mint)
-                .accessibilityLabel(store.status.battery == nil ? "Batteristatus ukjent" : "Batterinivå")
+                .accessibilityLabel(store.status.battery == nil ? "Battery status unknown" : "Battery level")
         }.padding(compact ? 14 : 18).background(Color.appCard, in: RoundedRectangle(cornerRadius: 22))
     }
 }

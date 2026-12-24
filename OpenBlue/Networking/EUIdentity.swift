@@ -50,10 +50,10 @@ enum EUIdentity {
 
     static func encryptedPassword(_ password: String, jwk: [String: Any]) throws -> String {
         func decode(_ key: String) throws -> Data {
-            guard var value = jwk[key] as? String else { throw CarError.message("Hyundai sendte en ufullstendig innloggingsnøkkel.") }
+            guard var value = jwk[key] as? String else { throw CarError.message("Hyundai returned an incomplete login key.") }
             value = value.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
             value += String(repeating: "=", count: (4 - value.count % 4) % 4)
-            guard let result = Data(base64Encoded: value), !result.isEmpty else { throw CarError.message("Ugyldig innloggingsnøkkel.") }
+            guard let result = Data(base64Encoded: value), !result.isEmpty else { throw CarError.message("Invalid login key.") }
             return result
         }
         func der(_ tag: UInt8, _ data: Data) -> Data {
@@ -77,7 +77,7 @@ enum EUIdentity {
         guard let key = SecKeyCreateWithData(keyData as CFData,
             [kSecAttrKeyType as String: kSecAttrKeyTypeRSA, kSecAttrKeyClass as String: kSecAttrKeyClassPublic] as CFDictionary, &error),
             let encrypted = SecKeyCreateEncryptedData(key, .rsaEncryptionPKCS1, Data(password.utf8) as CFData, &error) as Data? else {
-            throw CarError.message("Kunne ikke kryptere passordet for Hyundai.")
+            throw CarError.message("Could not encrypt your password for Hyundai.")
         }
         return encrypted.map { String(format: "%02x", $0) }.joined()
     }

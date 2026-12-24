@@ -3,27 +3,27 @@ import AppIntents
 import Foundation
 
 extension WidgetAction: AppEnum {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation { "Bilhandling" }
+    static var typeDisplayRepresentation: TypeDisplayRepresentation { "Vehicle action" }
     static var caseDisplayRepresentations: [Self: DisplayRepresentation] {
-        [.lock: "Lås", .unlock: "Lås opp", .summer: "Sommer", .winter: "Vinter",
-         .stopClimate: "Stopp klima", .refreshStatus: "Hent status", .openClimate: "Klima", .openApp: "Åpne P45"]
+        [.lock: "Lock", .unlock: "Unlock", .summer: "Summer", .winter: "Winter",
+         .stopClimate: "Stop climate", .refreshStatus: "Refresh status", .openClimate: "Climate", .openApp: "Open P45"]
     }
 }
 extension WidgetFavorite: AppEnum {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation { "Klimafavoritt" }
-    static var caseDisplayRepresentations: [Self: DisplayRepresentation] { [.summer: "Sommer", .winter: "Vinter"] }
+    static var typeDisplayRepresentation: TypeDisplayRepresentation { "Climate preset" }
+    static var caseDisplayRepresentations: [Self: DisplayRepresentation] { [.summer: "Summer", .winter: "Winter"] }
 }
 
 struct P45WidgetConfiguration: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource { "P45-widget" }
-    static var description: IntentDescription { "Velg klimafavoritt for den lille widgeten." }
-    @Parameter(title: "Klimafavoritt", default: .winter) var favorite: WidgetFavorite
+    static var title: LocalizedStringResource { "P45 widget" }
+    static var description: IntentDescription { "Choose the climate preset for the small widget." }
+    @Parameter(title: "Climate preset", default: .winter) var favorite: WidgetFavorite
 }
 
 struct RefreshStatusWidgetIntent: AppIntent {
-    static var title: LocalizedStringResource { "Hent status" }
+    static var title: LocalizedStringResource { "Refresh status" }
     static var isDiscoverable: Bool { false }
-    @Parameter(title: "Bil") var vehicleID: String
+    @Parameter(title: "Car") var vehicleID: String
     @Parameter(title: "Demo") var demo: Bool
     init() {}
     init(vehicleID: String, demo: Bool) {
@@ -46,10 +46,10 @@ struct RefreshStatusWidgetIntent: AppIntent {
 }
 
 struct VehicleWidgetIntent: AppIntent {
-    static var title: LocalizedStringResource { "Bilhandling fra P45-widget" }
+    static var title: LocalizedStringResource { "P45 widget action" }
     static var isDiscoverable: Bool { false }
-    @Parameter(title: "Handling") var action: WidgetAction
-    @Parameter(title: "Bil") var vehicleID: String
+    @Parameter(title: "Action") var action: WidgetAction
+    @Parameter(title: "Car") var vehicleID: String
     @Parameter(title: "Demo") var demo: Bool
 
     init() {}
@@ -75,10 +75,10 @@ struct VehicleWidgetIntent: AppIntent {
 }
 
 struct UnlockFromWidgetIntent: AppIntent {
-    static var title: LocalizedStringResource { "Lås opp med P45" }
+    static var title: LocalizedStringResource { "Unlock with P45" }
     static var openAppWhenRun: Bool { true }
     static var isDiscoverable: Bool { false }
-    @Parameter(title: "Bil") var vehicleID: String
+    @Parameter(title: "Car") var vehicleID: String
     @Parameter(title: "Demo") var demo: Bool
     init() {}
     init(vehicleID: String, demo: Bool) { self.vehicleID = vehicleID; self.demo = demo }
@@ -102,6 +102,6 @@ extension RefreshStatusWidgetIntent: ForegroundContinuableIntent {}
 private enum WidgetIntentError: LocalizedError {
     case openApp
     static func requireAppProcess() throws { throw Self.openApp }
-    var errorDescription: String? { "Åpne P45 for å fortsette." }
+    var errorDescription: String? { "Open P45 to continue." }
 }
 #endif

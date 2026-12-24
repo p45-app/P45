@@ -18,12 +18,12 @@ enum HyundaiOperation: String {
 enum HyundaiDiagnostics {
     static func failure(operation: HyundaiOperation, status: Int, data: Data) -> String {
         let code = errorCode(data)
-        var text = "Hyundai avviste forespørselen [\(operation.rawValue)] · HTTP \(status)"
-        if let code { text += " · kode \(code)" }
+        var text = "Hyundai rejected the request [\(operation.rawValue)] · HTTP \(status)"
+        if let code { text += " · code \(code)" }
         text += "."
         switch code {
-        case "9035", "9036": text += " Hyundai avviste appens forespørselssignatur."
-        case "9037": text += " Kontroller at Dato og tid er satt til automatisk på iPhonen."
+        case "9035", "9036": text += " Hyundai rejected the app signature."
+        case "9037": text += " Check that your iPhone sets the date and time automatically."
         default: break
         }
         return text
@@ -107,7 +107,7 @@ actor HyundaiEUClient {
                       body: Data? = nil, followRedirects: Bool = true) async throws -> (Data, HTTPURLResponse) {
         let request = Self.makeRequest(url, method: method, headers: headers, body: body)
         let (data, response) = try await http.data(for: request, delegate: followRedirects ? nil : NoRedirect())
-        guard let response = response as? HTTPURLResponse else { throw CarError.message("Ugyldig svar fra Hyundai.") }
+        guard let response = response as? HTTPURLResponse else { throw CarError.message("Invalid response from Hyundai.") }
         return (data, response)
     }
 
@@ -135,7 +135,7 @@ actor HyundaiEUClient {
             throw HyundaiHTTPFailure(operation: operation, status: response.statusCode, data: data)
         }
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw CarError.message("Uventet svarformat fra Hyundai [\(operation.rawValue)].")
+            throw CarError.message("Unexpected Hyundai response [\(operation.rawValue)].")
         }
         if let code = object["retCode"] as? String, code != "S" {
             throw HyundaiHTTPFailure(operation: operation, status: response.statusCode, data: data)
@@ -161,7 +161,7 @@ actor HyundaiEUClient {
                    "pushType": "GCM", "uuid": UUID().uuidString.lowercased()], operation: .registration)
         guard let deviceID = registration.object("resMsg")["deviceId"] as? String,
               deviceID.range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil else {
-            throw CarError.message("Hyundai registrerte ikke en gyldig enhets-ID [DEVICE]. Innloggingen ble stoppet.")
+            throw CarError.message("Hyundai returned an invalid device ID [DEVICE]. Sign-in stopped.")
         }
         return deviceID
     }
@@ -199,10 +199,10 @@ actor HyundaiEUClient {
               let redirect = URLComponents(string: location),
               redirect.scheme == "https", redirect.host == "oneapp.hyundai.com", redirect.path == "/redirect",
               let code = redirect.queryItems?.first(where: { $0.name == "code" })?.value, !code.isEmpty else {
-            throw CarError.message("Innloggingen ble ikke fullført [IDP-SIGNIN]. Kontroller e-post og passord. Godta eventuelle nye vilkår i myHyundai først.")
+            throw CarError.message("Sign-in failed [IDP-SIGNIN]. Check your email and password and accept any new terms in myHyundai.")
         }
         let cci = try await json(Self.tokenURL(code: code), method: "POST", headers: EUIdentity.cciHeaders(deviceID: deviceID), operation: .accountToken)
-        guard !(cci["accessToken"] as? String ?? "").isEmpty else { throw CarError.message("Hyundai sendte ingen innloggingstoken.") }
+        guard !(cci["accessToken"] as? String ?? "").isEmpty else { throw CarError.message("Hyundai returned no login token.") }
         let credentials = CCICredentials(response: cci)
         guard generation == sessionGeneration else { throw CancellationError() }
         // Persist account-token rotation even if the vehicle-token exchange fails.
@@ -226,11 +226,11 @@ actor HyundaiEUClient {
         }
         let ccs = try await json(URL(string: EUIdentity.cciHost + "/auth/v1/token-exchange?serviceType=CCS")!, method: "POST", headers: headers, operation: .vehicleToken)
         guard let token = (ccs["accessToken"] ?? ccs["ccsAccessToken"]) as? String, !token.isEmpty else {
-            throw CarError.message("Hyundai sendte ingen token for bilen.")
+            throw CarError.message("Hyundai returned no vehicle token.")
         }
         let lifetime = ccs.number("expiresTime") ?? 3600
         guard lifetime.isFinite, lifetime > 60 else {
-            throw CarError.message("Hyundai sendte en ugyldig utløpstid [CCI-CCS].")
+            throw CarError.message("Invalid expiry time from Hyundai [CCI-CCS].")
         }
         return AccountSession(deviceID: deviceID, accessToken: token,
             expiresAt: Date().addingTimeInterval(lifetime - 60), renewal: credentials)
@@ -262,7 +262,7 @@ actor HyundaiEUClient {
                 operation: .tokenRefresh, signCCIBody: true)
             guard generation == sessionGeneration, !Task.isCancelled else { throw CancellationError() }
             guard ["accessToken", "exchangeableAccessToken", "nonCcsToken"].contains(where: { !(response[$0] as? String ?? "").isEmpty }) else {
-                throw CarError.message("Hyundai sendte ingen fornyet innlogging [CCI-REFRESH]. Prøv igjen senere.")
+                throw CarError.message("Hyundai could not renew your login [CCI-REFRESH]. Try again later.")
             }
             let rotated = CCICredentials(response: response, previous: credentials)
             let intermediate = AccountSession(deviceID: previous.deviceID, accessToken: previous.accessToken,
@@ -341,14 +341,14 @@ actor HyundaiEUClient {
             guard let id = item["vehicleId"] as? String, !id.isEmpty,
                   id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) == id,
                   !id.contains("/"), !id.contains("?"), !id.contains("#") else { return nil }
-            return Vehicle(id: id, name: item["nickname"] as? String ?? "Min IONIQ 5",
+            return Vehicle(id: id, name: item["nickname"] as? String ?? "My IONIQ 5",
                 model: item["vehicleName"] as? String ?? "IONIQ 5", protocolVersion: Int(item.number("ccuCCS2ProtocolSupport") ?? 0))
         }
     }
 
     private func checkProtocol(_ vehicle: Vehicle) throws {
         guard vehicle.protocolVersion == 0 else {
-            throw CarError.message("Denne bilen bruker et nyere protokollformat som ikke er implementert i denne versjonen ennå.")
+            throw CarError.message("This car uses a newer protocol that this version does not support.")
         }
     }
 
@@ -356,7 +356,7 @@ actor HyundaiEUClient {
         try checkProtocol(vehicle)
         let result = try await request("vehicles/\(vehicle.id)/status" + (wake ? "" : "/latest"))
         let info = wake ? ["vehicleStatus": result.object("resMsg")] : result.object("resMsg").object("vehicleStatusInfo")
-        guard !info.object("vehicleStatus").isEmpty else { throw CarError.message("Hyundai sendte ingen bilstatus.") }
+        guard !info.object("vehicleStatus").isEmpty else { throw CarError.message("No vehicle status received.") }
         return VehicleStatus.parse(info)
     }
 
@@ -366,7 +366,7 @@ actor HyundaiEUClient {
         let message = result.object("resMsg")
         let gps = message["gpsDetail"] as? [String: Any] ?? message
         guard let coordinate = VehicleStatus.parse(["vehicleLocation": gps]).coordinate else {
-            throw CarError.message("Bilen sendte ingen gyldig posisjon.")
+            throw CarError.message("No valid location received.")
         }
         return coordinate
     }
@@ -390,19 +390,19 @@ actor HyundaiEUClient {
     func saveDeparture(_ vehicle: Vehicle, index: Int, draft: DepartureDraft,
                        expected: DepartureScheduleSnapshot, pin: String) async throws -> DepartureSubmission {
         try checkProtocol(vehicle)
-        guard Self.validDeparturePIN(pin) else { throw CarError.message("Skriv inn bilens firesifrede Bluelink-PIN.") }
+        guard Self.validDeparturePIN(pin) else { throw CarError.message("Enter your four-digit Bluelink PIN.") }
         // Validate before either waking the car or attempting PIN verification.
         _ = try expected.payload(editing: index, draft: draft)
         let current = try await departureSchedule(vehicle, wake: true)
         guard current.sameSettings(as: expected) else {
-            throw CarError.message("Avreise- eller ladeplanen er endret siden den ble åpnet. Hent planen på nytt før du lagrer. Ingen endring er sendt.")
+            throw CarError.message("The departure or charging schedule has changed. Fetch the latest schedule before saving.")
         }
         let payload = try current.payload(editing: index, draft: draft)
         let session = try await validSession()
         let control = try await json(Self.departurePINURL(), method: "PUT", headers: EUIdentity.vehicleHeaders(session: session),
             body: ["deviceId": session.deviceID, "pin": pin], operation: .departurePIN)
         guard let token = control["controlToken"] as? String, !token.isEmpty else {
-            throw CarError.message("Hyundai bekreftet ikke Bluelink-PIN [SCHEDULE-PIN]. Ingen avreiseplan er sendt.")
+            throw CarError.message("Hyundai could not verify your PIN [SCHEDULE-PIN]. No schedule was sent.")
         }
         var headers = EUIdentity.vehicleHeaders(session: session)
         let bearer = token.hasPrefix("Bearer ") ? token : "Bearer " + token
@@ -432,7 +432,7 @@ actor HyundaiEUClient {
 
     static func climatePayload(temperature: Double, defrost: Bool, heatedWheel: Bool = false, heatedRear: Bool = false) throws -> [String: Any] {
         guard temperature.isFinite, (14...31.5).contains(temperature), (temperature * 2).rounded() == temperature * 2 else {
-            throw CarError.message("Velg en temperatur mellom 14 og 31,5 °C i halve grader.")
+            throw CarError.message("Choose 14 to 31.5 °C in half-degree steps.")
         }
         // EU IONIQ 5: 2 = rear/mirrors, 3 = steering wheel, 4 = both.
         let heating = heatedWheel ? (heatedRear ? 4 : 3) : (heatedRear ? 2 : 0)
@@ -447,7 +447,7 @@ actor HyundaiEUClient {
         switch command {
         case .lock, .unlock:
             path = "control/door"
-            guard let session else { throw CarError.message("Logg inn først.") }
+            guard let session else { throw CarError.message("Sign in first.") }
             body = ["action": { if case .unlock = command { return "open" }; return "close" }(), "deviceId": session.deviceID]
         case .climateStart(let temperature, let defrost, let heatedWheel, let heatedRear):
             path = "control/temperature"
@@ -457,14 +457,14 @@ actor HyundaiEUClient {
             body = ["action": "stop", "hvacType": 0, "options": ["defrost": true, "heating1": 1], "tempCode": "10H", "unit": "C"]
         case .chargeLimits(let ac, let dc):
             guard [ac, dc].allSatisfy({ (50...100).contains($0) && $0 % 10 == 0 }) else {
-                throw CarError.message("Ladegrensene må være mellom 50 og 100 % i trinn på 10.")
+                throw CarError.message("Charge limits must be between 50 and 100% in steps of 10.")
             }
             path = "charge/target"
             body = ["targetSOClist": [["plugType": 0, "targetSOClevel": dc], ["plugType": 1, "targetSOClevel": ac]]]
         }
         let result = try await request("vehicles/\(vehicle.id)/" + path, method: "POST", body: body)
         guard let id = result["msgId"] as? String, !id.isEmpty else {
-            throw CarError.message("Hyundai svarte uten kommandoreferanse. Kontroller bilen i myHyundai før du prøver igjen.")
+            throw CarError.message("No command reference received. Check myHyundai before trying again.")
         }
         return id
     }
@@ -476,9 +476,9 @@ actor HyundaiEUClient {
             let records = response["resMsg"] as? [[String: Any]] ?? []
             if let record = records.first(where: { $0["recordId"] as? String == id }) {
                 switch record["result"] as? String {
-                case "success": return "Bilen bekreftet at kommandoen er utført."
+                case "success": return "Command confirmed by the car."
                 case "fail": throw CarError.commandRejected
-                case "non-response": throw CarError.message("Bilen svarte ikke. Kontroller myHyundai før du prøver igjen.")
+                case "non-response": throw CarError.message("No response from the car. Check myHyundai before trying again.")
                 default: break
                 }
             }

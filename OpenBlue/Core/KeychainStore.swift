@@ -16,7 +16,7 @@ struct KeychainStore: SessionStorage {
         let status = SecItemCopyMatching(request as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data = result as? Data else {
-            throw CarError.message("Kunne ikke lese innloggingen fra Nøkkelring (\(status)).")
+            throw CarError.message("Could not read credentials from Keychain (\(status)).")
         }
         return try JSONDecoder().decode(AccountSession.self, from: data)
     }
@@ -25,18 +25,18 @@ struct KeychainStore: SessionStorage {
         let data = try JSONEncoder().encode(session)
         let update = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
         if update == errSecSuccess { return }
-        guard update == errSecItemNotFound else { throw CarError.message("Kunne ikke lagre innloggingen (\(update)).") }
+        guard update == errSecItemNotFound else { throw CarError.message("Could not save credentials (\(update)).") }
         var item = query
         item[kSecValueData as String] = data
         item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         let status = SecItemAdd(item as CFDictionary, nil)
-        guard status == errSecSuccess else { throw CarError.message("Kunne ikke lagre innloggingen (\(status)).") }
+        guard status == errSecSuccess else { throw CarError.message("Could not save credentials (\(status)).") }
     }
 
     func delete() throws {
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw CarError.message("Kunne ikke slette innloggingen (\(status)).")
+            throw CarError.message("Could not delete credentials (\(status)).")
         }
     }
 }

@@ -26,15 +26,15 @@ final class WidgetControlTests: XCTestCase {
                 let control = WidgetControl.resolve(s, small: small, favorite: .summer, now: now).first
                 XCTAssertEqual(control?.action, .openApp)
                 XCTAssertEqual(control?.symbol, locked ? "lock.fill" : "lock.open.fill")
-                XCTAssertEqual(control?.title, locked ? "Lås opp" : "Lås")
+                XCTAssertEqual(control?.title, locked ? "Unlock" : "Lock")
             }
         }
-        XCTAssertEqual(s.lockActionTitle(at: now.addingTimeInterval(300)), "Åpne bil")
+        XCTAssertEqual(s.lockActionTitle(at: now.addingTimeInterval(300)), "Open car")
         s.locked = nil
-        XCTAssertEqual(s.lockActionTitle(at: now), "Åpne bil")
+        XCTAssertEqual(s.lockActionTitle(at: now), "Open car")
         s.locked = true
         s.readFailed = true
-        XCTAssertEqual(s.lockActionTitle(at: now), "Åpne bil")
+        XCTAssertEqual(s.lockActionTitle(at: now), "Open car")
     }
 
     func testLockSymbolFollowsReportAndUncertainStateIsNeutral() {
@@ -42,12 +42,12 @@ final class WidgetControlTests: XCTestCase {
         XCTAssertEqual(s.lockSymbol(at: now), "lock.fill")
         s.locked = false
         XCTAssertEqual(s.lockSymbol(at: now), "lock.open.fill")
-        XCTAssertEqual(s.lockStatusText(at: now.addingTimeInterval(1801)), "Sist ulåst")
+        XCTAssertEqual(s.lockStatusText(at: now.addingTimeInterval(1801)), "Last unlocked")
         s.readFailed = true
         XCTAssertEqual(s.lockSymbol(at: now), "questionmark.circle")
         s.readFailed = false
         s.activity = WidgetActivity(action: .lock, vehicleID: "fixture", phase: .waiting, startedAt: now)
-        XCTAssertEqual(s.lockStatusText(at: now), "Låsestatus ukjent")
+        XCTAssertEqual(s.lockStatusText(at: now), "Lock unknown")
     }
 
     func testStopOnlyAppearsForFreshReportedOn() {

@@ -70,11 +70,11 @@ app_config = configs('app', {
     'INFOPLIST_FILE':'OpenBlue/Info.plist',
     'CODE_SIGN_ENTITLEMENTS':'OpenBlue/P45.entitlements',
     'ASSETCATALOG_COMPILER_APPICON_NAME':'AppIcon',
-    'INFOPLIST_KEY_NSFaceIDUsageDescription':'Bekreft identiteten din før bilen låses opp.',
+    'INFOPLIST_KEY_NSFaceIDUsageDescription':'Verify your identity to unlock the car.',
     'INFOPLIST_KEY_UILaunchScreen_Generation':'YES',
     'INFOPLIST_KEY_UIApplicationSceneManifest_Generation':'YES',
     'INFOPLIST_KEY_UISupportedInterfaceOrientations':'UIInterfaceOrientationPortrait',
-    'MARKETING_VERSION':'0.13.2','CURRENT_PROJECT_VERSION':'27',
+    'MARKETING_VERSION':'0.14.0','CURRENT_PROJECT_VERSION':'28',
     'LD_RUNPATH_SEARCH_PATHS':'$(inherited) @executable_path/Frameworks',
     'ENABLE_TESTABILITY':'YES'})
 test_config = configs('test', {
@@ -90,7 +90,7 @@ widget_config = configs('widget', {
     'CODE_SIGN_ENTITLEMENTS':'P45Widgets/P45Widgets.entitlements',
     'SKIP_INSTALL':'YES','APPLICATION_EXTENSION_API_ONLY':'YES',
     'SWIFT_ACTIVE_COMPILATION_CONDITIONS':'$(inherited) P45_WIDGET_EXTENSION',
-    'MARKETING_VERSION':'0.13.2','CURRENT_PROJECT_VERSION':'27',
+    'MARKETING_VERSION':'0.14.0','CURRENT_PROJECT_VERSION':'28',
     'LD_RUNPATH_SEARCH_PATHS':'$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks'})
 project_config = configs('project', {'P45_APP_BUNDLE_ID':'no.openblue.p45','P45_WIDGET_GROUP':'group.$(P45_APP_BUNDLE_ID)'})
 widget_target = obj('widget-target', f'{{isa = PBXNativeTarget; buildConfigurationList = {widget_config}; buildPhases = ({widget_sources},{widget_frameworks},{widget_resources},); buildRules = (); dependencies = (); name = P45Widgets; productName = P45Widgets; productReference = {widget_product}; productType = "com.apple.product-type.app-extension";}}')
@@ -103,7 +103,7 @@ test_target = obj('test-target', f'{{isa = PBXNativeTarget; buildConfigurationLi
 products = obj('products', f'{{isa = PBXGroup; children = ({app_product},{widget_product},{test_product},); name = Products; sourceTree = "<group>";}}')
 main_group = obj('main-group', '{isa = PBXGroup; children = ('+','.join(references+[products])+',); sourceTree = "<group>";}')
 app_groups = 'SystemCapabilities = {com.apple.ApplicationGroups.iOS = {enabled = 1;};};'
-project = obj('project', f'{{isa = PBXProject; attributes = {{LastUpgradeCheck = 1600; BuildIndependentTargetsInParallel = YES; TargetAttributes = {{{app_target} = {{{app_groups}}}; {widget_target} = {{{app_groups}}}; {test_target} = {{TestTargetID = {app_target};}};}};}}; buildConfigurationList = {project_config}; compatibilityVersion = "Xcode 14.0"; developmentRegion = nb; hasScannedForEncodings = 0; knownRegions = (nb,en,Base,); mainGroup = {main_group}; productRefGroup = {products}; projectDirPath = ""; projectRoot = ""; targets = ({app_target},{widget_target},{test_target},);}}')
+project = obj('project', f'{{isa = PBXProject; attributes = {{LastUpgradeCheck = 1600; BuildIndependentTargetsInParallel = YES; TargetAttributes = {{{app_target} = {{{app_groups}}}; {widget_target} = {{{app_groups}}}; {test_target} = {{TestTargetID = {app_target};}};}};}}; buildConfigurationList = {project_config}; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en,Base,); mainGroup = {main_group}; productRefGroup = {products}; projectDirPath = ""; projectRoot = ""; targets = ({app_target},{widget_target},{test_target},);}}')
 bundle = root/'OpenBlue.xcodeproj'
 bundle.mkdir(exist_ok=True)
 (bundle/'project.pbxproj').write_text('// !$*UTF8*$!\n{archiveVersion = 1; classes = {}; objectVersion = 56; objects = {\n'+'\n'.join(f'{k} = {v};' for k,v in objects.items())+'\n}; rootObject = '+project+';}\n')

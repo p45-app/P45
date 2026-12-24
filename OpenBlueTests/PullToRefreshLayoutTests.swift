@@ -38,6 +38,13 @@ final class PullToRefreshLayoutTests: XCTestCase {
         controller.loadViewIfNeeded()
         let scroll = try XCTUnwrap(controller.view.subviews.compactMap { $0 as? UIScrollView }.first)
         let refresh = try XCTUnwrap(scroll.refreshControl)
+        // UIKit ends an offscreen refresh automatically. Host the control as it is in the app.
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = controller
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
         refresh.beginRefreshing()
         refresh.sendActions(for: .valueChanged)
         refresh.sendActions(for: .valueChanged)

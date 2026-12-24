@@ -18,14 +18,14 @@ struct WidgetActivity: Codable, Equatable {
     var pending: Bool { phase == .checking || phase == .sending || phase == .waiting }
     func needsReview(at date: Date) -> Bool { phase == .unverified || (pending && date.timeIntervalSince(startedAt) > 150) }
     func title(at date: Date) -> String {
-        if needsReview(at: date) { return phase == .checking ? "Hent status i P45" : "Status må sjekkes i P45" }
+        if needsReview(at: date) { return phase == .checking ? "Refresh in P45" : "Check status in P45" }
         switch phase {
-        case .checking: return "Henter status …"
-        case .sending: return "Sender …"
-        case .waiting: return "Venter på bilen …"
-        case .confirmed: return "Bekreftet fra bilen"
-        case .unverified: return "Status må sjekkes i P45"
-        case .failed: return "Kunne ikke utføre · åpne P45"
+        case .checking: return "Refreshing …"
+        case .sending: return "Sending …"
+        case .waiting: return "Waiting for car …"
+        case .confirmed: return "Confirmed by car"
+        case .unverified: return "Check status in P45"
+        case .failed: return "Action failed · open P45"
         }
     }
 
@@ -73,30 +73,30 @@ struct WidgetControl: Equatable {
 
     static func resolve(_ snapshot: WidgetSnapshot, small: Bool, favorite: WidgetFavorite, now: Date) -> [Self] {
         guard snapshot.availability == .ready, snapshot.vehicleID != nil else {
-            return [Self(action: .openApp, title: "Åpne P45", symbol: "arrow.up.forward.app")]
+            return [Self(action: .openApp, title: "Open P45", symbol: "arrow.up.forward.app")]
         }
         let lock = Self(action: .openApp, title: snapshot.lockActionTitle(at: now), symbol: snapshot.lockSymbol(at: now))
         if let activity = snapshot.activity {
             if activity.needsReview(at: now) {
-                return [Self(action: .openApp, title: "Sjekk status", symbol: "arrow.up.forward.app")]
+                return [Self(action: .openApp, title: "Check status", symbol: "arrow.up.forward.app")]
             }
             if activity.pending {
                 return [Self(action: .openApp, title: activity.title(at: now), symbol: "ellipsis", disabled: true)]
             }
         }
         guard snapshot.freshForControls(at: now) else {
-            return [lock, Self(action: .openClimate, title: "Klima", symbol: "fanblades")]
+            return [lock, Self(action: .openClimate, title: "Climate", symbol: "fanblades")]
         }
         if snapshot.climateOn == true {
-            let stop = Self(action: .stopClimate, title: "Stopp klima", symbol: "power")
-            return small ? [lock, stop] : [lock, Self(action: .openClimate, title: "Klima på", symbol: "fanblades.fill"), stop]
+            let stop = Self(action: .stopClimate, title: "Stop climate", symbol: "power")
+            return small ? [lock, stop] : [lock, Self(action: .openClimate, title: "Climate on", symbol: "fanblades.fill"), stop]
         }
         guard snapshot.climateOn == false else {
-            return [lock, Self(action: .openClimate, title: "Klima", symbol: "fanblades")]
+            return [lock, Self(action: .openClimate, title: "Climate", symbol: "fanblades")]
         }
         func preset(_ favorite: WidgetFavorite) -> Self {
             let temp = favorite == .summer ? snapshot.summerTemperature : snapshot.winterTemperature
-            let label = favorite == .summer ? "Sommer" : "Vinter"
+            let label = favorite == .summer ? "Summer" : "Winter"
             return Self(action: favorite == .summer ? .summer : .winter,
                 title: label + (temp.map { " \($0.formatted())°" } ?? ""),
                 symbol: favorite == .summer ? "sun.max" : "snowflake")

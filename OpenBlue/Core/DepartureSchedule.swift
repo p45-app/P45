@@ -3,8 +3,8 @@ import Foundation
 enum DepartureWeekday: Int, CaseIterable, Identifiable, Sendable {
     case monday = 1, tuesday, wednesday, thursday, friday, saturday, sunday = 0
     var id: Int { rawValue }
-    var shortName: String { ["Sø", "Ma", "Ti", "On", "To", "Fr", "Lø"][rawValue] }
-    var title: String { ["Søndag", "Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag"][rawValue] }
+    var shortName: String { ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"][rawValue] }
+    var title: String { ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][rawValue] }
 }
 
 struct DepartureDraft: Equatable, Sendable {
@@ -59,15 +59,15 @@ struct DepartureScheduleSnapshot: Equatable, Sendable {
     private let settings: Data
 
     private static func incomplete(_ field: String) -> CarError {
-        .message("Hyundai sendte ufullstendige eller ukjente avreiseinnstillinger (\(field)). Ingen plan er endret. Prøv Hent fra bilen.")
+        .message("Hyundai returned incomplete departure settings (\(field)). Fetch the schedule again.")
     }
 
     static func parse(_ info: [String: Any], now: Date = Date()) throws -> Self {
         let reservations = info.object("vehicleStatus").object("evStatus").object("reservChargeInfos")
-        guard let chargeFlag = reservations.flag("reservFlag") else { throw incomplete("ladeplan") }
+        guard let chargeFlag = reservations.flag("reservFlag") else { throw incomplete("charging schedule") }
         let offPeak = reservations.object("offpeakPowerInfo")
         guard let priority = offPeak.number("offPeakPowerFlag"), [0, 1, 2].contains(priority) else {
-            throw incomplete("ladetidsvalg")
+            throw incomplete("charging time")
         }
         let window = offPeak.object("offPeakPowerTime1")
         _ = try parseClock(window.object("starttime"), allowUnset: true)
@@ -76,18 +76,18 @@ struct DepartureScheduleSnapshot: Equatable, Sendable {
         var plans = [DeparturePlan]()
         for (index, key) in ["reservChargeInfo", "reserveChargeInfo2"].enumerated() {
             var slot = reservations.object(key).object("reservChargeInfoDetail")
-            guard let enabled = slot.flag("reservChargeSet") else { throw incomplete("avreise \(index + 1)") }
+            guard let enabled = slot.flag("reservChargeSet") else { throw incomplete("departure \(index + 1)") }
             var timing = slot.object("reservInfo")
-            guard let rawDays = timing["day"] as? [Any], !rawDays.isEmpty else { throw incomplete("ukedager") }
+            guard let rawDays = timing["day"] as? [Any], !rawDays.isEmpty else { throw incomplete("weekdays") }
             let days = try rawDays.map { value -> Int in
                 guard let number = value as? NSNumber, number.doubleValue == Double(number.intValue) else {
-                    throw incomplete("ukedager")
+                    throw incomplete("weekdays")
                 }
                 return number.intValue
             }
             guard Set(days).count == days.count,
                   days.allSatisfy({ (0...6).contains($0) }) || (!enabled && days == [9]) else {
-                throw incomplete("ukedager")
+                throw incomplete("weekdays")
             }
             let clock = try parseClock(timing.object("time"), allowUnset: !enabled)
             var climate = slot.object("reservFatcSet")
@@ -95,7 +95,7 @@ struct DepartureScheduleSnapshot: Equatable, Sendable {
             guard let on = climate.flag("airCtrl"), let defrost = climate.flag("defrost"),
                   let heating = climate.number("heating1"), (0...4).contains(heating), heating.rounded() == heating,
                   air.number("unit") == 0, let kind = air.number("hvacTempType"), [0, 1].contains(kind) else {
-                throw incomplete("klimavalg")
+                throw incomplete("climate options")
             }
             let temperature = try parseTemperature(air["value"])
             plans.append(DeparturePlan(departureEnabled: enabled, climateEnabled: on,
@@ -125,7 +125,7 @@ struct DepartureScheduleSnapshot: Equatable, Sendable {
 
     func payload(editing index: Int, draft: DepartureDraft) throws -> [String: Any] {
         guard plans.indices.contains(index), draft.valid else {
-            throw CarError.message("Velg gyldig avreisetid, minst én ukedag og 17–27 °C i halve grader.")
+            throw CarError.message("Choose a valid departure time, at least one weekday and a temperature from 17 to 27 °C in half-degree steps.")
         }
         var payload = try basePayload()
         let key = "reservChargeInfo\(index + 1)"
@@ -178,7 +178,7 @@ struct DepartureScheduleSnapshot: Equatable, Sendable {
 
     private func basePayload() throws -> [String: Any] {
         guard let value = try JSONSerialization.jsonObject(with: settings) as? [String: Any] else {
-            throw Self.incomplete("planformat")
+            throw Self.incomplete("schedule format")
         }
         return value
     }
@@ -191,7 +191,7 @@ struct DepartureScheduleSnapshot: Equatable, Sendable {
         } else if let string = value as? String { temperature = Double(string) }
         else { temperature = (value as? NSNumber)?.doubleValue }
         guard let temperature, temperature.isFinite, (14...31.5).contains(temperature),
-              temperature * 2 == (temperature * 2).rounded() else { throw incomplete("temperatur") }
+              temperature * 2 == (temperature * 2).rounded() else { throw incomplete("temperature") }
         return temperature
     }
 
@@ -199,9 +199,9 @@ struct DepartureScheduleSnapshot: Equatable, Sendable {
         guard let text = value["time"] as? String, text.count == 4,
               text.utf8.allSatisfy({ (48...57).contains($0) }),
               let hour = Int(text.prefix(2)), let minute = Int(text.suffix(2)), (0...59).contains(minute),
-              let section = value.number("timeSection"), [0, 1].contains(section) else { throw incomplete("klokkeslett") }
+              let section = value.number("timeSection"), [0, 1].contains(section) else { throw incomplete("time") }
         if hour == 0 && minute == 0 && allowUnset { return (0, 0) }
-        guard (1...12).contains(hour) else { throw incomplete("klokkeslett") }
+        guard (1...12).contains(hour) else { throw incomplete("time") }
         return (hour % 12 + (section == 1 ? 12 : 0), minute)
     }
 
@@ -252,6 +252,6 @@ enum DepartureSaveState: Equatable {
 struct DepartureWriteUncertain: LocalizedError {
     let submission: DepartureSubmission
     var errorDescription: String? {
-        "Svaret på lagringen mangler. Endringen kan være sendt til bilen. Hent fra bilen før du prøver å lagre igjen."
+        "No reply received. Fetch the schedule to check whether it was saved before trying again."
     }
 }

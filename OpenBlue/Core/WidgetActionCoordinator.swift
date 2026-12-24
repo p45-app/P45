@@ -123,7 +123,7 @@ final class WidgetActionCoordinator {
     }
 
     private func contextFailure() -> Outcome {
-        store.error = "Widgeten tilhører en annen bil eller demomodus. Åpne P45 og hent status før du prøver igjen."
+        store.error = "The widget belongs to another car or demo session. Open P45 and refresh the status."
         return .finished
     }
 }

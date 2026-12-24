@@ -43,6 +43,7 @@
 		C86B3982B38818C059183F75 /* OpenBlue/Resources/p45-car-status.svg in Resources */ = {isa = PBXBuildFile; fileRef = EFEB1FC438993844502549C6 /* OpenBlue/Resources/p45-car-status.svg */; };
 		CFE7CDCF9832F85D793D4D89 /* OpenBlueTests/Fixtures/eu-ioniq5-status.json in Resources */ = {isa = PBXBuildFile; fileRef = 37DA82A83F9C6AB55F25E779 /* OpenBlueTests/Fixtures/eu-ioniq5-status.json */; };
 		D210CA63FBE00A0746238B0A /* OpenBlue/App/CarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8CE16EC46678DD508EB4054 /* OpenBlue/App/CarStore.swift */; };
+		A087F37A253EBAF6EB5BE721 /* OpenBlue/App/SigningMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EEACFD01572FA2199D1B85 /* OpenBlue/App/SigningMonitor.swift */; };
 		DB872F12A4B0016C125F2E81 /* P45Shared/WidgetSnapshotStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D00713F560C5A134B349CF51 /* P45Shared/WidgetSnapshotStorage.swift */; };
 		E20ECBDFBBAFBC9C1C2C4344 /* OpenBlue/Views/LocationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24FF7D2804194FB0EAA0FCCA /* OpenBlue/Views/LocationView.swift */; };
 		E374912D207EC189E588ECA7 /* P45Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BE4175710B03A81B1E49027A /* P45Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -123,6 +124,7 @@
 		9C6C2E1CA5CAD58B731E23B3 /* OpenBlueTests/RefreshTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenBlueTests/RefreshTests.swift; sourceTree = SOURCE_ROOT; };
 		9E1E45CE3B87265CE9710928 /* OpenBlue/Views/DepartureScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenBlue/Views/DepartureScheduleView.swift; sourceTree = SOURCE_ROOT; };
 		A8CE16EC46678DD508EB4054 /* OpenBlue/App/CarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenBlue/App/CarStore.swift; sourceTree = SOURCE_ROOT; };
+		B9EEACFD01572FA2199D1B85 /* OpenBlue/App/SigningMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenBlue/App/SigningMonitor.swift; sourceTree = SOURCE_ROOT; };
 		ABA4E16170CD444FB8A6E56F /* OpenBlueTests/OdometerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenBlueTests/OdometerTests.swift; sourceTree = SOURCE_ROOT; };
 		AFE587FF12435C43E3F9CB41 /* OpenBlueTests/PullToRefreshLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenBlueTests/PullToRefreshLayoutTests.swift; sourceTree = SOURCE_ROOT; };
 		B397AFD8B29D33BCE532F6E7 /* OpenBlue/Core/SessionCredentials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenBlue/Core/SessionCredentials.swift; sourceTree = SOURCE_ROOT; };
@@ -178,6 +180,7 @@
 			isa = PBXGroup;
 			children = (
 				A8CE16EC46678DD508EB4054 /* OpenBlue/App/CarStore.swift */,
+				B9EEACFD01572FA2199D1B85 /* OpenBlue/App/SigningMonitor.swift */,
 				7FEEF019BB485CE33795AE2E /* OpenBlue/App/OpenBlueApp.swift */,
 				5ADD9374B27358670D4601B9 /* OpenBlue/Core/CarStatusSVG.swift */,
 				2C28A1717B3290BBA053046F /* OpenBlue/Core/DepartureSchedule.swift */,
@@ -314,10 +317,9 @@
 			};
 			buildConfigurationList = 76F8DEC3DFE0BDB465198890 /* Build configuration list for PBXProject "OpenBlue" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = nb;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				nb,
 				en,
 				Base,
 			);
@@ -378,6 +380,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D210CA63FBE00A0746238B0A /* OpenBlue/App/CarStore.swift in Sources */,
+				A087F37A253EBAF6EB5BE721 /* OpenBlue/App/SigningMonitor.swift in Sources */,
 				BCD7265FA200EC0114983B5E /* OpenBlue/App/OpenBlueApp.swift in Sources */,
 				6F879292124172745459A4A3 /* OpenBlue/Core/CarStatusSVG.swift in Sources */,
 				3917EE685B8A7553F07FA96C /* OpenBlue/Core/DepartureSchedule.swift in Sources */,
@@ -494,13 +497,13 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = OpenBlue/P45.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = OpenBlue/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = P45;
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Bekreft identiteten din fu00f8r bilen lu00e5ses opp.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Verify your identity to unlock the car.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -509,7 +512,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.13.2;
+				MARKETING_VERSION = 0.14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(P45_APP_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -573,7 +576,7 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = P45Widgets/P45Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = P45Widgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = P45;
@@ -583,7 +586,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.13.2;
+				MARKETING_VERSION = 0.14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(P45_APP_BUNDLE_ID).widgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -604,13 +607,13 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = OpenBlue/P45.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = OpenBlue/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = P45;
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Bekreft identiteten din fu00f8r bilen lu00e5ses opp.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Verify your identity to unlock the car.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -619,7 +622,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.13.2;
+				MARKETING_VERSION = 0.14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(P45_APP_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -638,7 +641,7 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = P45Widgets/P45Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 27;
+				CURRENT_PROJECT_VERSION = 28;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = P45Widgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = P45;
@@ -648,7 +651,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.13.2;
+				MARKETING_VERSION = 0.14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(P45_APP_BUNDLE_ID).widgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

@@ -10,6 +10,9 @@
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
     <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+    <key>NSLocalNetworkUsageDescription</key><string>Find your paired Mac to check and renew P45 signing over Wi-Fi.</string>
+    <key>NSBonjourServices</key><array><string>_p45renew._tcp</string></array>
+    <key>P45PairingKey</key><string>$(P45_PAIRING_KEY)</string>
     <key>P45WidgetGroup</key><string>$(P45_WIDGET_GROUP)</string>
     <key>CFBundleURLTypes</key><array><dict>
         <key>CFBundleURLName</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>

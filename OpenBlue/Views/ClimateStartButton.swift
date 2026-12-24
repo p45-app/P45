@@ -35,7 +35,7 @@ struct ClimateStartButton: View {
                             .foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7)
                             .contentTransition(.opacity)
                         Text(state.detail ?? (state.animatesActivity || favorite == nil
-                            ? "\(preset.temperature.formatted())° valgt"
+                            ? "\(preset.temperature.formatted())° selected"
                             : "\(preset.temperature.formatted())° · 10 min"))
                             .font(.caption).foregroundStyle(ink.opacity(0.65)).lineLimit(1).minimumScaleFactor(0.75)
                     }
@@ -59,7 +59,7 @@ struct ClimateStartButton: View {
 
     private var readyTitle: String {
         if let favorite { return "Start \(favorite.title.lowercased())" }
-        return store.status.climateOn == true ? "Bruk innstillinger" : "Start · 10 min"
+        return store.status.climateOn == true ? "Apply settings" : "Start · 10 min"
     }
 
     private func tone(_ season: PresetSeason?) -> Color {

@@ -3,7 +3,7 @@ import XCTest
 
 final class WidgetSnapshotTests: XCTestCase {
     private func snapshot() -> WidgetSnapshot {
-        WidgetSnapshot(availability: .ready, vehicleName: "Min IONIQ 5", battery: 62, rangeKM: 309,
+        WidgetSnapshot(availability: .ready, vehicleName: "My IONIQ 5", battery: 62, rangeKM: 309,
             charging: true, reportedAt: Date(timeIntervalSince1970: 1_800_000_000), readFailed: false, demo: false)
     }
     private func storage() throws -> WidgetSnapshotStorage {
@@ -62,7 +62,7 @@ final class WidgetSnapshotTests: XCTestCase {
         try store.save(value)
         XCTAssertEqual(store.load()?.batteryText, "0%")
         XCTAssertEqual(store.load()?.rangeText, "0 km")
-        XCTAssertEqual(store.load()?.chargingText, "Lader ikke")
+        XCTAssertEqual(store.load()?.chargingText, "Not charging")
     }
 
     func testCorruptOversizeAndUnsupportedVersionsDoNotDisplayOldData() throws {

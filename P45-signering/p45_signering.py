@@ -4,6 +4,11 @@ import argparse
 import datetime as dt
 import fcntl
 import json
+import hashlib
+import hmac
+import secrets
+import socket
+import socketserver
 import os
 from pathlib import Path
 import plistlib
@@ -24,6 +29,10 @@ SCRIPT = BASE / "p45_signering.py"
 XCODE = "/usr/bin/xcodebuild"
 XCRUN = "/usr/bin/xcrun"
 DAY = 86400
+PAIRING = BASE / "pairing.xcconfig"
+SERVICE = LABEL + ".bonjour"
+SERVICE_AGENT = AGENT.with_name(SERVICE + ".plist")
+RESULT = BASE / "last-attempt.json"
 
 
 def stamp(epoch):
@@ -112,17 +121,21 @@ def profile_expiry(bundle, device):
     return profile["ExpirationDate"].replace(tzinfo=dt.timezone.utc).timestamp()
 
 
-def install(config, first=False, automatic=False):
+def pairing_key():
+    return PAIRING.read_text().split("=", 1)[1].strip()
+
+
+def install(config, first=False, automatic=False, force=False):
     old = load(STATE)
     now = time.time()
-    if not first and old.get("device") == config["device"] and old.get("expires", 0) > now + 3 * DAY:
+    if not first and not force and old.get("device") == config["device"] and old.get("expires", 0) > now + 3 * DAY:
         note(f"Sjekk fullført. Neste fornyelsesforsøk fra {stamp(old['expires'] - 3 * DAY)}.")
         return
     note("Bygger og signerer P45 og widgeten med Xcode.")
     products = BASE / "produkter"
     run([XCODE, "-project", config["project"], "-scheme", "OpenBlue", "-configuration", "Debug",
          "-destination", "id=" + config["device"], "-destination-timeout", "30",
-         "-derivedDataPath", str(BASE / "DerivedData"), "-allowProvisioningUpdates",
+         "-xcconfig", str(PAIRING), "-derivedDataPath", str(BASE / "DerivedData"), "-allowProvisioningUpdates",
          "-allowProvisioningDeviceRegistration", "CONFIGURATION_BUILD_DIR=" + str(products), "build"])
     app = products / "OpenBlue.app"
     widget = app / "PlugIns/P45Widgets.appex"
@@ -130,6 +143,8 @@ def install(config, first=False, automatic=False):
         raise RuntimeError("Fant ikke den innebygde P45-widgeten. Installasjonen ble avbrutt.")
     run(["/usr/bin/codesign", "--verify", "--deep", "--strict", str(app)])
     info = bundle_info(app)
+    if info.get("P45PairingKey") != pairing_key():
+        raise RuntimeError("Choose the P45 0.14.0 project or newer in setup.")
     bundle_id = info["CFBundleIdentifier"]
     same_phone = old.get("device") == config["device"]
     if same_phone and old["bundle"] != bundle_id:
@@ -153,8 +168,8 @@ def install(config, first=False, automatic=False):
         note(f"Installert. Profilene dekker app og widget til {stamp(expires)}.")
 
 
-def agent_loaded():
-    return subprocess.run(["/bin/launchctl", "print", DOMAIN + "/" + LABEL],
+def agent_loaded(label=LABEL):
+    return subprocess.run(["/bin/launchctl", "print", DOMAIN + "/" + label],
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 
 
@@ -162,7 +177,10 @@ def setup(folder):
     project = pick_project(folder)
     device = select_phone(project)
     config = {"project": str(project), "device": device}
+    if not PAIRING.exists():
+        atomic_write(PAIRING, ("P45_PAIRING_KEY = " + secrets.token_hex(32) + "\n").encode())
     install(config, first=True)
+    save(RESULT, {})
     save(CONFIG, config)
     if Path(__file__).resolve() != SCRIPT:
         atomic_write(SCRIPT, Path(__file__).read_bytes())
@@ -175,10 +193,82 @@ def setup(folder):
     }))
     run(["/bin/launchctl", "enable", DOMAIN + "/" + LABEL])
     run(["/bin/launchctl", "bootstrap", DOMAIN, str(AGENT)])
+    if agent_loaded(SERVICE):
+        run(["/bin/launchctl", "bootout", DOMAIN + "/" + SERVICE])
+    atomic_write(SERVICE_AGENT, plistlib.dumps({
+        "Label": SERVICE, "ProgramArguments": ["/usr/bin/python3", str(SCRIPT), "listen"],
+        "KeepAlive": True, "ThrottleInterval": 15,
+    }))
+    run(["/bin/launchctl", "enable", DOMAIN + "/" + SERVICE])
+    run(["/bin/launchctl", "bootstrap", DOMAIN, str(SERVICE_AGENT)])
     note("Automatisk sjekk er registrert ved innlogging og hver sjette time.")
 
 
+class SigningRequest(socketserver.BaseRequestHandler):
+    # Each connection authorizes one operation on the locally configured phone.
+    def handle(self):
+        self.request.settimeout(4)
+        key = self.server.key
+        challenge = secrets.token_bytes(32)
+        try:
+            self.request.sendall(challenge)
+            with self.request.makefile("rb") as stream:
+                request = stream.read(65)
+            if len(request) != 65 or request[:1] not in (b"A", b"M"):
+                return
+            expected = hmac.digest(key, b"request" + challenge + request[:33], "sha256")
+            if not hmac.compare_digest(request[33:], expected):
+                return
+            response = self.server.check(request[:1] == b"M")
+            body = json.dumps(response).encode()
+            tag = hmac.digest(key, b"response" + challenge + request[:33] + body, "sha256")
+            self.request.sendall(tag + body)
+        except OSError:
+            return
+
+
+class SigningServer(socketserver.TCPServer):
+    address_family = socket.AF_INET6
+
+    def server_bind(self):
+        self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+        super().server_bind()
+
+    def __init__(self):
+        self.key = pairing_key().encode()
+        self.worker = None
+        self.next_attempt = 0
+        super().__init__(("::", 0), SigningRequest)
+
+    def check(self, manual):
+        state = load(STATE)
+        now = time.time()
+        running = self.worker is not None and self.worker.poll() is None
+        due = state["expires"] <= now + 3 * DAY
+        if not running and (manual or due) and now >= self.next_attempt:
+            args = ["/usr/bin/python3", str(SCRIPT), "forny", "--force" if manual else "--automatisk"]
+            self.worker = subprocess.Popen(args)
+            self.next_attempt = now + (60 if manual else 900)
+            running = True
+        return {"installed": state["installed"], "expires": state["expires"],
+                "running": running, "result": load(RESULT).get("result", "")}
+
+
+def listen():
+    with SigningServer() as server:
+        name = "P45-" + hashlib.sha256(server.key).hexdigest()[:16]
+        with subprocess.Popen(["/usr/bin/dns-sd", "-R", name, "_p45renew._tcp", "local.",
+                               str(server.server_address[1])], stdout=subprocess.DEVNULL) as registration:
+            server.timeout = 2
+            try:
+                while registration.poll() is None:
+                    server.handle_request()
+            finally:
+                registration.terminate()
+
+
 def status():
+    print("Bonjour helper:", "loaded" if agent_loaded(SERVICE) else "offline")
     print("Automatisk jobb er " + ("lastet." if agent_loaded() else "ikke lastet."))
     old = load(STATE)
     if old:
@@ -193,14 +283,18 @@ def status():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("handling", choices=["oppsett", "status", "forny", "stopp"])
+    parser.add_argument("handling", choices=["oppsett", "status", "forny", "stopp", "listen"])
     parser.add_argument("prosjektmappe", nargs="?", type=Path)
     parser.add_argument("--automatisk", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--force", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if sys.platform != "darwin":
         parser.error("Dette skriptet kjøres på Macen med Xcode installert.")
     os.umask(0o077)
     BASE.mkdir(parents=True, exist_ok=True)
+    if args.handling == "listen":
+        listen()
+        return
     if args.handling == "status":
         status()
         return
@@ -214,6 +308,10 @@ def main():
         if args.handling == "oppsett":
             setup(args.prosjektmappe)
         elif args.handling == "stopp":
+            if agent_loaded(SERVICE):
+                run(["/bin/launchctl", "bootout", DOMAIN + "/" + SERVICE])
+            if SERVICE_AGENT.exists():
+                SERVICE_AGENT.unlink()
             if agent_loaded():
                 run(["/bin/launchctl", "bootout", DOMAIN + "/" + LABEL])
             if AGENT.exists():
@@ -223,7 +321,16 @@ def main():
             config = load(CONFIG)
             if not config:
                 raise RuntimeError("Kjør oppsett først.")
-            install(config, automatic=args.automatisk)
+            before = load(STATE)
+            try:
+                install(config, automatic=args.automatisk, force=args.force)
+            except Exception:
+                save(RESULT, {"result": "failed"})
+                raise
+            if load(STATE) != before:
+                save(RESULT, {"result": "installed"})
+            elif args.force or before.get("expires", 0) <= time.time() + 3 * DAY:
+                save(RESULT, {"result": "unchanged"})
 
 
 if __name__ == "__main__":

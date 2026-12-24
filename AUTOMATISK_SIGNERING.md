@@ -1,5 +1,16 @@
-# Signering på Mac
-       
-Åpne `OpenBlue.xcodeproj` i Xcode. Velg eget Team for appen og widgeten. Ved oppdatering på samme telefon bruker du samme Team og bundle-ID som ved forrige installasjon. Velg OpenBlue og din iPhone, og trykk ⌘R.
+# Automatic signing on a Mac
 
-For automatisk fornyelse åpner du `P45-signering/Sett opp P45.command` i Finder. Velg prosjektmappen og iPhonen din. Macen må være innlogget og våken, og iPhonen må være tilgjengelig for Xcode med kabel eller Wi-Fi ved et fornyelsesforsøk. Behold prosjektmappen på samme sted. Åpne `Vis signeringsstatus.command` for utløpsdato og siste bekreftede automatiske fornyelse.
+1. Keep the extracted project in a permanent local folder such as ~/Developer/P45. In Xcode select automatic signing and the same personal team for OpenBlue and P45Widgets. Preserve your existing bundle identifier when updating.
+2. Connect the unlocked iPhone with USB. Use **P45-signering → Sett opp P45.command** from this release, choose the project folder and select the phone. The setup installs the app and two login agents. Running setup again replaces the previous jobs.
+3. Allow local network access on the iPhone and incoming connections for the helper on the Mac if prompted. In **Settings → Signing**, check the expiry and Mac connection. **Renew now** requests an immediate signing attempt. Installation may close the app.
+4. Disconnect USB and verify that the phone remains available in Xcode → Window → Devices and Simulators. The helper can receive requests over Wi-Fi even when Xcode requires USB for installation.
+
+P45 checks on each foreground entry. Within three days of expiry the paired Mac attempts renewal. A six-hour timer also runs while logged in. The Mac needs an active user session and access to the phone, Apple signing services and the project. Xcode may reuse an existing profile. A later expiry confirms successful renewal. If P45 has expired, connect the phone and run setup again.
+
+The setup creates a local pairing key in ~/Library/Application Support/P45-signering/pairing.xcconfig and embeds it in the local app build. Keep the key and paired build private. Share the source project. Building directly in Xcode without this configuration disables phone-triggered signing until you run setup again. The helper advertises a Bonjour service and authenticates requests with a one-time challenge. It only runs the configured signing job. No Hyundai account or vehicle data is exchanged.
+
+Open **Vis signeringsstatus.command** for logs. To unload both jobs use Terminal:
+
+```bash
+/usr/bin/python3 "$HOME/Library/Application Support/P45-signering/p45_signering.py" stopp
+```

@@ -18,7 +18,7 @@ final class ProtocolTests: XCTestCase {
         XCTAssertFalse(editedWhileWaiting.animatesActivity)
         let active = ClimateButtonPresentation.resolve(display: .on, status: status, run: run, preset: .winter, favorite: .winter)
         XCTAssertTrue(active.animatesActivity)
-        XCTAssertEqual(active.title, "Vinterklima på")
+        XCTAssertEqual(active.title, "Winter climate on")
         // Even identical preset values must not mark both seasonal buttons active.
         let other = ClimateButtonPresentation.resolve(display: .on, status: status, run: run, preset: .winter, favorite: .summer)
         XCTAssertEqual(other.phase, .ready)
@@ -56,7 +56,7 @@ final class ProtocolTests: XCTestCase {
             let status = VehicleStatus(climateOn: true, cabinTarget: temperature, reportedAt: now)
             let button = ClimateButtonPresentation.resolve(display: .on, status: status, run: run, preset: preset)
             XCTAssertTrue(button.animatesActivity)
-            XCTAssertEqual(button.title, "Klima på")
+            XCTAssertEqual(button.title, "Climate on")
             XCTAssertNil(button.season)
         }
     }
@@ -83,15 +83,15 @@ final class ProtocolTests: XCTestCase {
         let missing = VehicleStatus.parse([:]).panels
         XCTAssertFalse(missing.complete)
         XCTAssertNil(missing[.hood])
-        XCTAssertNotEqual(missing.summary, "Dører og luker lukket")
+        XCTAssertNotEqual(missing.summary, "Doors and hatches closed")
         XCTAssertNil(VehicleStatus.parse(["vehicleStatus": ["hoodOpen": 255]]).panels[.hood])
     }
 
     func testDoorIndicatorNeverTreatsMissingReportsAsClosed() {
         let missing = CarPanels()
         for panel in CarPanel.allCases { XCTAssertEqual(missing.state(of: panel), .unknown) }
-        XCTAssertTrue(missing.accessibilitySummary.contains("Venstre fordør: ukjent"))
-        XCTAssertTrue(missing.accessibilitySummary.contains("Bakluke: ukjent"))
+        XCTAssertTrue(missing.accessibilitySummary.contains("Front left door: unknown"))
+        XCTAssertTrue(missing.accessibilitySummary.contains("Tailgate: unknown"))
         let mixed = CarPanels(frontLeft: true, frontRight: false, rearLeft: nil,
                               rearRight: false, hood: false, tailgate: true)
         XCTAssertEqual(mixed.state(of: .frontLeft), .open)
@@ -99,9 +99,9 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(mixed.state(of: .rearLeft), .unknown)
         XCTAssertEqual(mixed.state(of: .tailgate), .open)
         XCTAssertEqual(mixed.open, [.frontLeft, .tailgate])
-        XCTAssertTrue(mixed.accessibilitySummary.contains("Bakluke: åpen"))
+        XCTAssertTrue(mixed.accessibilitySummary.contains("Tailgate: open"))
         XCTAssertFalse(mixed.complete)
-        XCTAssertEqual(VehicleStatus.demo.panels.summary, "Dører og luker lukket")
+        XCTAssertEqual(VehicleStatus.demo.panels.summary, "Doors and hatches closed")
     }
 
     func testEuropeanHeatingCombinations() throws {
@@ -238,7 +238,7 @@ final class ProtocolTests: XCTestCase {
         let message = HyundaiDiagnostics.failure(operation: .accountToken, status: 400, data: body)
         XCTAssertTrue(message.contains("[CCI-TOKEN]"))
         XCTAssertTrue(message.contains("HTTP 400"))
-        XCTAssertTrue(message.contains("kode 9036"))
+        XCTAssertTrue(message.contains("code 9036"))
         XCTAssertFalse(message.contains("private"))
         XCTAssertFalse(message.contains("driver@"))
         XCTAssertFalse(message.contains("accessToken"))
@@ -248,7 +248,7 @@ final class ProtocolTests: XCTestCase {
         for text in [#"{"code":"token-secret"}"#, #"{"code":"123456789"}"#, "<html>private token</html>"] {
             let message = HyundaiDiagnostics.failure(operation: .vehicleToken, status: 400, data: Data(text.utf8))
             XCTAssertTrue(message.contains("[CCI-CCS]"))
-            XCTAssertFalse(message.contains("kode"))
+            XCTAssertFalse(message.contains("code"))
             XCTAssertFalse(message.contains("private"))
             XCTAssertFalse(message.contains("secret"))
         }

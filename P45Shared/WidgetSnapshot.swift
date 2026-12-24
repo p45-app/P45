@@ -63,14 +63,14 @@ struct WidgetSnapshot: Codable, Equatable {
     }
 
     func lockActionTitle(at date: Date) -> String {
-        guard freshness(at: date) == .fresh, let locked = reportedLock(at: date) else { return "Åpne bil" }
-        return locked ? "Lås opp" : "Lås"
+        guard freshness(at: date) == .fresh, let locked = reportedLock(at: date) else { return "Open car" }
+        return locked ? "Unlock" : "Lock"
     }
 
     func lockStatusText(at date: Date) -> String {
-        guard let locked = reportedLock(at: date) else { return "Låsestatus ukjent" }
-        if freshness(at: date) == .fresh { return locked ? "Låst" : "Ulåst" }
-        return locked ? "Sist låst" : "Sist ulåst"
+        guard let locked = reportedLock(at: date) else { return "Lock unknown" }
+        if freshness(at: date) == .fresh { return locked ? "Locked" : "Unlocked" }
+        return locked ? "Last locked" : "Last unlocked"
     }
 
     var batteryText: String { battery.map { "\(Int($0.rounded()))%" } ?? "—%" }
@@ -78,7 +78,7 @@ struct WidgetSnapshot: Codable, Equatable {
         rangeKM.map { $0.formatted(.number.precision(.fractionLength(0))) + " km" } ?? "— km"
     }
     var chargingText: String {
-        charging.map { $0 ? "Lader" : "Lader ikke" } ?? "Ladestatus ukjent"
+        charging.map { $0 ? "Charging" : "Not charging" } ?? "Charge status unknown"
     }
 
     func freshForControls(at date: Date) -> Bool {
