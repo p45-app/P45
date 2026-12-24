@@ -13,7 +13,7 @@ struct ClimateStartButton: View {
             let color = tone(state.season ?? season)
             let filled = favorite == nil && state.phase == .ready
             let highlighted = state.animatesActivity || state.showsProgress
-            let ink = filled ? Color.black : Color.white
+            let ink = filled ? Color.black : Color.primary
             Button {
                 Task { await store.perform(preset.command, presetSeason: season) }
             } label: {
@@ -35,8 +35,8 @@ struct ClimateStartButton: View {
                             .foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7)
                             .contentTransition(.opacity)
                         Text(state.detail ?? (state.animatesActivity || favorite == nil
-                            ? "\(preset.temperature.formatted())° selected"
-                            : "\(preset.temperature.formatted())° · 10 min"))
+                            ? displayOptions.temperature(preset.temperature) + tr(" selected", " valgt")
+                            : displayOptions.temperature(preset.temperature) + " · 10 min"))
                             .font(.caption).foregroundStyle(ink.opacity(0.65)).lineLimit(1).minimumScaleFactor(0.75)
                     }
                     Spacer(minLength: 0)
@@ -59,7 +59,7 @@ struct ClimateStartButton: View {
 
     private var readyTitle: String {
         if let favorite { return "Start \(favorite.title.lowercased())" }
-        return store.status.climateOn == true ? "Apply settings" : "Start · 10 min"
+        return store.status.climateOn == true ? tr("Apply settings", "Bruk innstillinger") : "Start · 10 min"
     }
 
     private func tone(_ season: PresetSeason?) -> Color {

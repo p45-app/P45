@@ -88,3 +88,31 @@ final class WidgetControlTests: XCTestCase {
         XCTAssertTrue(activity.matches(locked: true, climateOn: true, temperature: 23, reportedAt: now))
     }
 }
+
+final class DisplayOptionsTests: XCTestCase {
+    func testClockDoesNotDependOnLanguage() throws {
+        let utc = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let midnight = Date(timeIntervalSince1970: 0)
+        let afternoon = midnight.addingTimeInterval(13 * 3600 + 300)
+        for language in [DisplayOptions.Language.norwegian, .english] {
+            var options = DisplayOptions(language: language, clock: .twentyFour)
+            XCTAssertEqual(options.time(midnight, zone: utc), "00:00")
+            XCTAssertEqual(options.time(afternoon, zone: utc), "13:05")
+            options.clock = .twelve
+            XCTAssertEqual(options.time(midnight, zone: utc), "12:00 AM")
+            XCTAssertEqual(options.time(afternoon, zone: utc), "1:05 PM")
+        }
+    }
+
+    func testDisplayUnitsAndPersistence() throws {
+        var options = DisplayOptions(language: .english)
+        XCTAssertEqual(options.temperature(20), "20°C")
+        XCTAssertEqual(options.distance(10), "10 km")
+        options.fahrenheit = true
+        options.miles = true
+        XCTAssertEqual(options.temperature(20), "68°F")
+        XCTAssertEqual(options.distance(1.609344), "1 mi")
+        let data = try JSONEncoder().encode(options)
+        XCTAssertEqual(try JSONDecoder().decode(DisplayOptions.self, from: data), options)
+    }
+}

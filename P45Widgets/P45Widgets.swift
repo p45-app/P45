@@ -38,8 +38,8 @@ struct P45Widgets: Widget {
                 .containerBackground(Color(red: 11 / 255.0, green: 16 / 255.0, blue: 23 / 255.0), for: .widget)
                 .widgetURL(URL(string: "p45://car"))
         }
-        .configurationDisplayName("P45 – Vehicle status")
-        .description("Vehicle status, locking and climate presets.")
+        .configurationDisplayName(Text(tr("P45 – Vehicle status", "P45 – bilstatus")))
+        .description(Text(tr("Vehicle status, locking and climate presets.", "Bilstatus, låsing og klimafavoritter fra P45.")))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
@@ -63,7 +63,7 @@ private struct StatusWidgetView: View {
 
     private func home(_ snapshot: WidgetSnapshot) -> some View {
         let small = family == .systemSmall
-        let controls = WidgetControl.resolve(snapshot, small: small, favorite: entry.favorite, now: entry.date)
+        let controls = WidgetControl.resolve(snapshot, small: small, favorite: displayOptions.widgetPreset ?? entry.favorite, now: entry.date)
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 Text("P45").font(.system(size: 11, weight: .semibold)).foregroundStyle(turquoise)
@@ -74,7 +74,7 @@ private struct StatusWidgetView: View {
                 if let vehicleID = snapshot.vehicleID {
                     Button(intent: RefreshStatusWidgetIntent(vehicleID: vehicleID, demo: snapshot.demo)) {
                         Image(systemName: "arrow.clockwise").frame(width: 32, height: 24)
-                    }.buttonStyle(.plain).accessibilityLabel("Refresh status")
+                    }.buttonStyle(.plain).accessibilityLabel(tr("Refresh status", "Hent status"))
                 }
             }
             HStack(alignment: .firstTextBaseline) {
@@ -83,8 +83,8 @@ private struct StatusWidgetView: View {
                 Spacer(minLength: 3)
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(snapshot.rangeText).font(.system(size: small ? 11 : 21, weight: .medium)).monospacedDigit()
-                    if small && snapshot.charging == true { Label("Charging", systemImage: "bolt.fill").font(.system(size: 8)) }
-                    if !small { Text("Estimated range").font(.system(size: 9)).foregroundStyle(.white.opacity(0.6)) }
+                    if small && snapshot.charging == true { Label(tr("Charging", "Lading"), systemImage: "bolt.fill").font(.system(size: 8)) }
+                    if !small { Text(displayOptions.showMileage ? tr("Odometer", "Kilometerstand") : tr("Estimated range", "Estimert rekkevidde")).font(.system(size: 9)).foregroundStyle(.white.opacity(0.6)) }
                 }
             }.invalidatableContent(true)
             GeometryReader { geometry in
@@ -145,8 +145,8 @@ private struct StatusWidgetView: View {
         HStack(spacing: 4) {
             Circle().fill(tone(snapshot)).frame(width: 5, height: 5)
             if let date = snapshot.reportedAt {
-                Text("Last status " + date.formatted(.dateTime.day().month().hour().minute()))
-            } else { Text("Time unknown") }
+                Text(tr("Last status ", "Siste status ") + displayOptions.timestamp(date))
+            } else { Text(tr("Time unknown", "Tidspunkt ukjent")) }
         }.font(.system(size: 9)).foregroundStyle(.white.opacity(0.6)).lineLimit(1).minimumScaleFactor(0.7)
     }
 
@@ -156,14 +156,14 @@ private struct StatusWidgetView: View {
         } currentValueLabel: {
             Text(snapshot.battery.map { "\(Int($0.rounded()))" } ?? "—").monospacedDigit()
         }.gaugeStyle(.accessoryCircularCapacity)
-            .accessibilityLabel("P45, " + snapshot.batteryText + ", last reported battery level")
+            .accessibilityLabel("P45, " + snapshot.batteryText + tr(", last reported battery level", ", siste rapporterte batterinivå"))
     }
 
     private func rectangular(_ snapshot: WidgetSnapshot) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("\(snapshot.demo ? "DEMO" : "P45") · \(snapshot.batteryText) · \(snapshot.rangeText)").font(.headline)
             Text(snapshot.chargingText).font(.caption)
-            if let date = snapshot.reportedAt { Text(date, style: .time).font(.caption2) }
+            if let date = snapshot.reportedAt { Text(displayOptions.time(date)).font(.caption2) }
         }
     }
 
@@ -173,11 +173,11 @@ private struct StatusWidgetView: View {
                 VStack(spacing: 2) {
                     Text("P45").font(.caption2)
                     Image(systemName: "questionmark").font(.headline)
-                }.accessibilityLabel("Open P45 for status")
+                }.accessibilityLabel(tr("Open P45 for status", "Åpne P45 for bilstatus"))
             } else {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("P45").font(.headline)
-                    Text(entry.snapshot?.availability == .loginRequired ? "Sign in to P45" : "Open P45 for status")
+                    Text(entry.snapshot?.availability == .loginRequired ? tr("Sign in to P45", "Logg inn i P45") : tr("Open P45 for status", "Åpne P45 for bilstatus"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

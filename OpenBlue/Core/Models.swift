@@ -5,6 +5,10 @@ struct Vehicle: Identifiable, Equatable {
     let name: String
     let model: String
     let protocolVersion: Int
+    var displayName: String {
+        let custom = UserDefaults.standard.string(forKey: "p45.name." + id)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return custom.flatMap { $0.isEmpty ? nil : $0 } ?? name
+    }
 }
 
 struct Coordinate: Equatable {
@@ -92,12 +96,12 @@ enum CarPanel: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .frontLeft: return "Front left door"
-        case .frontRight: return "Front right door"
-        case .rearLeft: return "Rear left door"
-        case .rearRight: return "Rear right door"
+        case .frontLeft: return tr("Front left door", "Venstre fordør")
+        case .frontRight: return tr("Front right door", "Høyre fordør")
+        case .rearLeft: return tr("Rear left door", "Venstre bakdør")
+        case .rearRight: return tr("Rear right door", "Høyre bakdør")
         case .hood: return "Frunk"
-        case .tailgate: return "Tailgate"
+        case .tailgate: return tr("Tailgate", "Bakluke")
         }
     }
 }
@@ -113,9 +117,9 @@ enum CarPanelState: Equatable {
     }
     var title: String {
         switch self {
-        case .open: return "Open"
-        case .closed: return "Closed"
-        case .unknown: return "Unknown"
+        case .open: return tr("Open", "Åpen")
+        case .closed: return tr("Closed", "Lukket")
+        case .unknown: return tr("Unknown", "Ukjent")
         }
     }
 }
@@ -144,9 +148,9 @@ struct CarPanels: Equatable {
     var open: [CarPanel] { CarPanel.allCases.filter { self[$0] == true } }
     var complete: Bool { CarPanel.allCases.allSatisfy { self[$0] != nil } }
     var summary: String {
-        if open.count == 1 { return "\(open[0].title) open" + (complete ? "" : " · partial status") }
-        if open.count > 1 { return "\(open.count) doors or hatches open" + (complete ? "" : " · partial status") }
-        return complete ? "Doors and hatches closed" : "Door status incomplete"
+        if open.count == 1 { return tr("\(open[0].title) open", "\(open[0].title) åpen") + (complete ? "" : tr(" · partial status", " · delvis status")) }
+        if open.count > 1 { return tr("\(open.count) doors or hatches open", "\(open.count) dører/luker åpne") + (complete ? "" : tr(" · partial status", " · delvis status")) }
+        return complete ? tr("Doors and hatches closed", "Dører og luker lukket") : tr("Door status incomplete", "Dør-/lukestatus delvis eller ukjent")
     }
 }
 
@@ -186,15 +190,15 @@ enum ClimateDisplayState: Equatable {
 
     var title: String {
         switch self {
-        case .on: return "Climate on"
-        case .off: return "Climate off"
-        case .staleOn: return "Last reported on"
-        case .staleOff: return "Last reported off"
-        case .unknown: return "Climate unknown"
-        case .starting: return "Starting climate …"
-        case .stopping: return "Stopping climate …"
-        case .waitingForOn: return "Start confirmed · awaiting status"
-        case .waitingForOff: return "Stop confirmed · awaiting status"
+        case .on: return tr("Climate on", "Klima på")
+        case .off: return tr("Climate off", "Klima er av")
+        case .staleOn: return tr("Last reported on", "Sist meldt på")
+        case .staleOff: return tr("Last reported off", "Sist rapportert: av")
+        case .unknown: return tr("Climate unknown", "Klimastatus ukjent")
+        case .starting: return tr("Starting climate …", "Starter klima …")
+        case .stopping: return tr("Stopping climate …", "Stopper klima …")
+        case .waitingForOn: return tr("Start confirmed · awaiting status", "Start bekreftet · venter på ny status")
+        case .waitingForOff: return tr("Stop confirmed · awaiting status", "Stopp bekreftet · venter på ny status")
         }
     }
     var pending: Bool {
@@ -209,11 +213,11 @@ enum CarCommand {
 
     var label: String {
         switch self {
-        case .lock: return "Lock"
-        case .unlock: return "Unlock"
-        case .climateStart: return "Climate start"
-        case .climateStop: return "Climate stop"
-        case .chargeLimits: return "Charge limits"
+        case .lock: return tr("Lock", "Lås")
+        case .unlock: return tr("Unlock", "Lås opp")
+        case .climateStart: return tr("Climate start", "Start av klima")
+        case .climateStop: return tr("Climate stop", "Stopp av klima")
+        case .chargeLimits: return tr("Charge limits", "Ladegrenser")
         }
     }
 }
@@ -256,23 +260,23 @@ struct ClimateButtonPresentation: Equatable {
     var title: String? {
         switch phase {
         case .ready, .stale: return nil
-        case .starting: return "Starting …"
-        case .waitingForOn, .waitingForOff: return "Awaiting status"
+        case .starting: return tr("Starting …", "Starter …")
+        case .waitingForOn, .waitingForOff: return tr("Awaiting status", "Venter på status")
         case .running:
             switch season {
-            case .summer: return "Summer climate on"
-            case .winter: return "Winter climate on"
-            case nil: return "Climate on"
+            case .summer: return tr("Summer climate on", "Sommerklima på")
+            case .winter: return tr("Winter climate on", "Vinterklima på")
+            case nil: return tr("Climate on", "Klima på")
             }
-        case .stopping: return "Stopping …"
+        case .stopping: return tr("Stopping …", "Stopper …")
         }
     }
     var detail: String? {
         switch phase {
-        case .starting, .stopping: return "Waiting for car"
-        case .waitingForOn: return "Start confirmed"
-        case .waitingForOff: return "Stop confirmed"
-        case .stale: return "Last reported on"
+        case .starting, .stopping: return tr("Waiting for car", "Venter på bilen")
+        case .waitingForOn: return tr("Start confirmed", "Start bekreftet")
+        case .waitingForOff: return tr("Stop confirmed", "Stopp bekreftet")
+        case .stale: return tr("Last reported on", "Sist meldt på")
         default: return nil
         }
     }
@@ -286,7 +290,7 @@ enum AppTab: Hashable { case car, climate, charging, map }
 enum PresetSeason: String, Codable, CaseIterable, Identifiable {
     case summer, winter
     var id: String { rawValue }
-    var title: String { self == .summer ? "Summer" : "Winter" }
+    var title: String { self == .summer ? tr("Summer", "Sommer") : tr("Winter", "Vinter") }
     var symbol: String { self == .summer ? "sun.max.fill" : "snowflake" }
 }
 
@@ -321,7 +325,7 @@ struct ClimatePresets: Codable, Equatable {
         return value
     }
     func save(to defaults: UserDefaults = .standard) throws {
-        guard summer.isValid, winter.isValid else { throw CarError.message("Invalid preset temperature.") }
+        guard summer.isValid, winter.isValid else { throw CarError.message(tr("Invalid preset temperature.", "Ugyldig temperatur i klimafavoritt.")) }
         defaults.set(try JSONEncoder().encode(self), forKey: Self.storageKey)
     }
 }
@@ -334,9 +338,9 @@ enum CarError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .message(let text): return text
-        case .commandRejected: return "The car could not complete the command."
-        case .authenticationRequired: return "Hyundai requires you to sign in again."
-        case .commandUnconfirmed: return "The car has not confirmed the command yet. Check myHyundai before trying again."
+        case .commandRejected: return tr("The car could not complete the command.", "Bilen kunne ikke utføre kommandoen.")
+        case .authenticationRequired: return tr("Hyundai requires you to sign in again.", "Hyundai krever ny innlogging. Logg inn igjen for å fortsette.")
+        case .commandUnconfirmed: return tr("The car has not confirmed the command yet. Check myHyundai before trying again.", "Ingen bekreftelse fra bilen ennå. Kommandoen kan fortsatt bli utført. Kontroller myHyundai før du prøver igjen.")
         }
     }
 }

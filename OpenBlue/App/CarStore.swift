@@ -36,17 +36,19 @@ final class CarStore: ObservableObject {
     private var foreground = false
     private var pendingForegroundWake = false
     private var foregroundPolicy: ForegroundRefreshPolicy
+    private let preferences: UserDefaults
     private let unlockAuthentication: () async throws -> Bool
     private let widgetPublication: (WidgetSnapshot) -> Void
     let client: HyundaiEUClient
 
     init(client: HyundaiEUClient = HyundaiEUClient(), defaults: UserDefaults = .standard,
          unlockAuthentication: (() async throws -> Bool)? = nil, widgetPublication: ((WidgetSnapshot) -> Void)? = nil) {
+        self.preferences = defaults
         self.client = client
         foregroundPolicy = ForegroundRefreshPolicy(defaults: defaults)
         self.unlockAuthentication = unlockAuthentication ?? {
             let context = LAContext()
-            return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock IONIQ 5")
+            return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: tr("Unlock IONIQ 5", "Lås opp IONIQ 5"))
         }
         self.widgetPublication = widgetPublication ?? WidgetStatusPublisher.publish
     }
@@ -150,7 +152,7 @@ final class CarStore: ObservableObject {
                 self.pendingClimate = nil
             } else if Date().timeIntervalSince(sent) > 180 {
                 self.pendingClimate = nil
-                message = "Command confirmed. Check the car for the latest climate status."
+                message = tr("Command confirmed. Check the car for the latest climate status.", "Kommandoen er bekreftet, men ny klimastatus mangler. Kontroller status mot bilen.")
             }
         }
         if let run = climateRun, pendingClimate != true,
@@ -188,7 +190,8 @@ final class CarStore: ObservableObject {
 
     private func loadAccount() async throws {
         vehicles = try await client.vehicles()
-        guard let first = vehicles.first else { throw CarError.message("No vehicles found on this account.") }
+        let preferred = preferences.string(forKey: "p45.defaultVehicle")
+        guard let first = vehicles.first(where: { $0.id == preferred }) ?? vehicles.first else { throw CarError.message(tr("No vehicles found on this account.", "Ingen biler ble funnet på denne kontoen.")) }
         widgetActivity = nil
         vehicle = first
         status = VehicleStatus()
@@ -209,7 +212,7 @@ final class CarStore: ObservableObject {
         demo = true
         requiresLogin = false
         connected = true
-        let car = Vehicle(id: "demo", name: "My IONIQ 5", model: "IONIQ 5 P45 · 2021", protocolVersion: 0)
+        let car = Vehicle(id: "demo", name: tr("My IONIQ 5", "Min IONIQ 5"), model: "IONIQ 5 P45 · 2021", protocolVersion: 0)
         vehicles = [car]
         vehicle = car
         status = .demo
@@ -229,6 +232,7 @@ final class CarStore: ObservableObject {
         WidgetStatusPublisher.clearAction()
         busy = true
         defer { busy = false }
+        preferences.set(selected.id, forKey: "p45.defaultVehicle")
         vehicle = selected
         status = VehicleStatus()
         lastStatusReadAt = nil
@@ -246,7 +250,7 @@ final class CarStore: ObservableObject {
         if demo {
             status.reportedAt = Date()
             lastStatusReadAt = Date()
-            if !silent { message = "Demo mode. No request sent." }
+            if !silent { message = tr("Demo mode. No request sent.", "Demo: ingen forespørsel ble sendt til en bil.") }
             return
         }
         if wake { foregroundPolicy.recordLiveRead(vehicleID: vehicle.id, now: Date()) }
@@ -270,7 +274,7 @@ final class CarStore: ObservableObject {
         if let task = manualRefreshTask {
             await task.value
             if !silent, statusReadFailed, !requiresLogin, error == nil {
-                error = "Unable to refresh vehicle status. Check your connection and try again."
+                error = tr("Unable to refresh vehicle status. Check your connection and try again.", "Kunne ikke hente ny bilstatus. Prøv igjen når forbindelsen er tilbake.")
             }
             return
         }
@@ -339,11 +343,11 @@ final class CarStore: ObservableObject {
     func saveDepartureSchedule(index: Int, draft: DepartureDraft, expected: DepartureScheduleSnapshot, pin: String) async {
         guard !busy, let vehicle else { return }
         guard pendingDeparture == nil else {
-            departureError = "A schedule update is pending. Fetch the schedule before saving again."
+            departureError = tr("A schedule update is pending. Fetch the schedule before saving again.", "En planendring er allerede sendt. Hent fra bilen for å kontrollere den før du lagrer igjen.")
             return
         }
         busy = true
-        commandName = "Saving departure schedule"
+        commandName = tr("Saving departure schedule", "Lagring av avreiseplan")
         departureError = nil
         departureState = .sending
         defer { busy = false; commandName = nil }
@@ -376,7 +380,7 @@ final class CarStore: ObservableObject {
                 } else {
                     if rejected { pendingDeparture = nil }
                     departureState = rejected ? .idle : .unverified
-                    departureError = recordFailure ?? "Update sent. Fetch the schedule to verify the change."
+                    departureError = recordFailure ?? tr("Update sent. Fetch the schedule to verify the change.", "Endringen er sendt, men er ikke bekreftet i bilens plan ennå. Hent fra bilen for å kontrollere.")
                 }
             } catch {
                 if rejected {
@@ -385,7 +389,7 @@ final class CarStore: ObservableObject {
                     departureError = recordFailure
                 } else {
                     departureState = .unverified
-                    departureError = "Update sent. Could not verify the schedule: " + error.localizedDescription
+                    departureError = tr("Update sent. Could not verify the schedule: ", "Endringen er sendt, men planen kunne ikke kontrolleres: ") + error.localizedDescription
                 }
             }
         } catch let uncertain as DepartureWriteUncertain {
@@ -491,7 +495,7 @@ final class CarStore: ObservableObject {
                 case .climateStop: status.climateOn = false; climateRun = nil
                 case .chargeLimits(let ac, let dc): status.acLimit = ac; status.dcLimit = dc
                 }
-                message = "Demo: simulated \(command.label.lowercased()). No request sent."
+                message = tr("Demo: simulated \(command.label.lowercased()). No request sent.", "Demo: \(command.label.lowercased()) simulert. Ingen bil ble kontaktet.")
                 pendingClimate = nil
                 status.reportedAt = Date()
                 return .confirmed
@@ -505,12 +509,12 @@ final class CarStore: ObservableObject {
                 publishLockActivity(activity)
             }
             progress?(.waiting)
-            message = "\(command.label) sent. Waiting for the car …"
+            message = tr("\(command.label) sent. Waiting for the car …", "\(command.label) er sendt. Venter på bekreftelse fra bilen …")
             message = try await client.awaitCommand(id, vehicle: vehicle, attempts: confirmationAttempts)
             if isClimate { climateAcknowledged = true }
             // A cached status can lag behind a confirmed command; don't invent a new state.
             do { accept(try await client.status(vehicle)) }
-            catch { noteAuthentication(error); statusReadFailed = true; self.error = "Command confirmed. Unable to refresh status: " + error.localizedDescription }
+            catch { noteAuthentication(error); statusReadFailed = true; self.error = tr("Command confirmed. Unable to refresh status: ", "Kommandoen er bekreftet, men status kunne ikke oppdateres: ") + error.localizedDescription }
             return .confirmed
         } catch {
             noteAuthentication(error)
@@ -527,7 +531,7 @@ final class CarStore: ObservableObject {
             if case .climateStop = command, climateDisplay == .off,
                let sent = climateSentAt, let reported = status.reportedAt,
                reported >= sent.addingTimeInterval(-5), !statusReadFailed {
-                message = "The car now reports that climate is off. The stop request was not confirmed."
+                message = tr("The car now reports that climate is off. The stop request was not confirmed.", "Stoppforespørselen ble ikke bekreftet, men bilen rapporterer nå at klima er av.")
             } else {
                 self.error = "\(command.label): \(failureMessage)"
             }

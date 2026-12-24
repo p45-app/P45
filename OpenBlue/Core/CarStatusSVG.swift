@@ -23,7 +23,7 @@ struct CarStatusSVG {
 
     static let bundled: Result<CarStatusSVG, Error> = Result {
         guard let url = Bundle.main.url(forResource: "p45-car-status", withExtension: "svg") else {
-            throw CarError.message("Missing status icon.")
+            throw CarError.message(tr("Missing status icon.", "Statusikonet mangler."))
         }
         return try CarStatusSVG(source: String(contentsOf: url, encoding: .utf8))
     }
@@ -32,7 +32,7 @@ struct CarStatusSVG {
         let document = try SVGVectorDocument.parse(source)
         guard CarPanel.allCases.allSatisfy({ document.groupVisibility[$0.svgGroupID] == "hidden" }),
               document.shapes.contains(where: { $0.groupID == "vehicle" && $0.visible }) else {
-            throw CarError.message("Missing door or hatch groups.")
+            throw CarError.message(tr("Missing door or hatch groups.", "Statusikonets dør- og lukegrupper mangler."))
         }
         self.source = source
     }
@@ -44,7 +44,7 @@ struct CarStatusSVG {
             let expression = try NSRegularExpression(pattern: pattern)
             let matches = expression.matches(in: result, range: NSRange(result.startIndex..., in: result))
             guard matches.count == 1, let range = Range(matches[0].range, in: result) else {
-                throw CarError.message("Invalid icon groups.")
+                throw CarError.message(tr("Invalid icon groups.", "Statusikonet har ugyldige grupper."))
             }
             let visibility = panels[panel] == true ? "visible" : "hidden"
             let tag = String(result[range]).replacingOccurrences(of: "visibility=\"hidden\"", with: "visibility=\"\(visibility)\"")
@@ -119,7 +119,7 @@ struct SVGVectorDocument {
     let viewBox: [Double]
     let shapes: [Shape]
     let groupVisibility: [String: String]
-    static var invalid: CarError { .message("Unable to read the status icon.") }
+    static var invalid: CarError { .message(tr("Unable to read the status icon.", "Statusikonet kunne ikke leses.")) }
 
     static func parse(_ source: String) throws -> Self {
         let delegate = VectorParser()

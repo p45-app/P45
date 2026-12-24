@@ -1,14 +1,60 @@
 import SwiftUI
 import CryptoKit
 import Network
+import UserNotifications
 
 @MainActor
 final class SigningMonitor: ObservableObject {
-    @Published private(set) var message = "Looking for Mac…"
+    @Published private(set) var message = tr("Looking for Mac…", "Ser etter Mac …")
     @Published private(set) var checking = false
     @Published private(set) var installed: Date?
     @Published private(set) var renewing = false
     @Published private(set) var connected = false
+    @Published private(set) var lastAutomatic: Date?
+    @Published private(set) var syncedDays: Int?
+    @Published var days = UserDefaults.standard.object(forKey: "renewalDays") as? Int ?? 3 {
+        didSet {
+            UserDefaults.standard.set(days, forKey: "renewalDays")
+            check()
+        }
+    }
+    @Published var reminder = UserDefaults.standard.bool(forKey: "expiryReminder")
+    @Published var reminderError = false
+    private static let reminderID = "p45.signing.expiry"
+
+    func scheduleReminder(requestPermission: Bool = false) async {
+        let center = UNUserNotificationCenter.current()
+        reminderError = false
+        UserDefaults.standard.set(reminder, forKey: "expiryReminder")
+        guard reminder, let expires else {
+            center.removePendingNotificationRequests(withIdentifiers: [Self.reminderID])
+            return
+        }
+        do {
+            if requestPermission {
+                let granted = try await center.requestAuthorization(options: [.alert, .sound])
+                if !granted {
+                    reminder = false
+                    UserDefaults.standard.set(false, forKey: "expiryReminder")
+                    reminderError = true
+                    return
+                }
+            }
+            guard reminder, !Task.isCancelled else { return }
+            let remaining = expires.timeIntervalSinceNow
+            guard remaining > 0 else { return }
+            let marker = "p45.expiryAlertDate"
+            if remaining <= 86400 && UserDefaults.standard.object(forKey: marker) as? Date == expires && !requestPermission { return }
+            let content = UNMutableNotificationContent()
+            content.title = tr("P45 signing expires soon", "P45-signeringen utløper snart")
+            content.body = tr("Connect to your Mac before ", "Koble til Macen før ") + displayOptions.timestamp(expires)
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, remaining - 86400), repeats: false)
+            try await center.add(UNNotificationRequest(identifier: Self.reminderID, content: content, trigger: trigger))
+            UserDefaults.standard.set(expires, forKey: marker)
+        } catch { reminderError = true }
+    }
+
     private var connection: NWConnection?
     private var followUp: Task<Void, Never>?
     private let secret = Bundle.main.object(forInfoDictionaryKey: "P45PairingKey") as? String ?? ""
@@ -34,6 +80,8 @@ final class SigningMonitor: ObservableObject {
     }()
 
     private struct Reply: Decodable {
+        let days: Int?
+        let lastAutomatic: Double?
         let installed: Double
         let expires: Double
         let running: Bool
@@ -45,7 +93,7 @@ final class SigningMonitor: ObservableObject {
         followUp?.cancel()
         checking = true
         connected = false
-        message = "Looking for Mac…"
+        message = tr("Looking for Mac…", "Ser etter Mac …")
         let key = SymmetricKey(data: Data(secret.utf8))
         let suffix = SHA256.hash(data: Data(secret.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
         let endpoint = NWEndpoint.service(name: "P45-" + suffix, type: "_p45renew._tcp",
@@ -54,13 +102,14 @@ final class SigningMonitor: ObservableObject {
         parameters.requiredInterfaceType = .wifi
         let link = NWConnection(to: endpoint, using: parameters)
         connection = link
+        let operation = manual ? "M" : String(days)
         link.start(queue: .main)
         link.receive(minimumIncompleteLength: 32, maximumLength: 32) { [weak self] challenge, _, _, error in
             guard error == nil, let challenge, challenge.count == 32 else {
                 Task { @MainActor in self?.finish(link, reply: nil) }
                 return
             }
-            var request = Data((manual ? "M" : "A").utf8)
+            var request = Data(operation.utf8)
             request.append(contentsOf: (0..<32).map { _ in UInt8.random(in: 0...255) })
             let tag = HMAC<SHA256>.authenticationCode(for: Data("request".utf8) + challenge + request, using: key)
             let prefix = Data("response".utf8) + challenge + request
@@ -89,24 +138,26 @@ final class SigningMonitor: ObservableObject {
         checking = false
         renewing = false
         guard let reply else {
-            message = "Mac unavailable. Check Wi-Fi and Local Network access."
+            message = tr("Mac unavailable. Check Wi-Fi and Local Network access.", "Finner ikke Macen. Sjekk Wi-Fi og tilgang til lokalt nettverk.")
             return
         }
         connected = true
+        syncedDays = reply.days
+        lastAutomatic = reply.lastAutomatic.map { Date(timeIntervalSince1970: $0) }
         renewing = reply.running
         installed = Date(timeIntervalSince1970: reply.installed)
         if reply.running {
-            message = "Renewing on Mac… P45 may close during installation."
+            message = tr("Renewing on Mac… P45 may close during installation.", "Fornyer på Macen … P45 kan lukkes under installasjonen.")
             followUp = Task { [weak self] in
                 do { try await Task.sleep(for: .seconds(10)) } catch { return }
                 self?.check()
             }
         } else if reply.result == "failed" {
-            message = "Renewal failed. Connect by USB and check the Mac signing log."
+            message = tr("Renewal failed. Connect by USB and check the Mac signing log.", "Fornyelsen feilet. Koble til med kabel og sjekk loggen på Macen.")
         } else if reply.result == "unchanged" {
-            message = "Xcode reused the profile. The Mac will retry when due."
+            message = tr("Xcode reused the profile. The Mac will retry when due.", "Xcode brukte samme profil. Macen prøver igjen senere.")
         } else {
-            message = "Mac connected. Automatic renewal starts three days before expiry."
+            message = tr("Mac connected", "Mac tilkoblet")
         }
     }
 }
@@ -115,23 +166,45 @@ struct SigningView: View {
     @EnvironmentObject private var signing: SigningMonitor
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label("App signing", systemImage: "checkmark.seal").font(.headline)
+            Label(tr("App signing", "Signering"), systemImage: "checkmark.seal").font(.headline)
             if let date = signing.expires {
-                LabeledContent("Expires", value: date.formatted(date: .abbreviated, time: .shortened))
+                LabeledContent(tr("Expires", "Utløper"), value: displayOptions.timestamp(date))
                     .foregroundStyle(date.timeIntervalSinceNow < 259200 ? Color.orange : Color.mint)
             } else {
-                Text("Profile expiry unavailable")
+                Text(tr("Profile expiry unavailable", "Ukjent utløpsdato"))
+            }
+            if signing.expires != nil {
+                Toggle(tr("Notify 24 hours before expiry", "Varsle 24 timer før utløp"), isOn: $signing.reminder)
+                    .onChange(of: signing.reminder) { _, enabled in
+                        Task { await signing.scheduleReminder(requestPermission: enabled) }
+                    }
+                if signing.reminderError {
+                    Text(tr("Check notification permissions in iOS Settings.", "Sjekk varslingstillatelser i iOS-innstillingene.")).font(.caption)
+                }
             }
             if signing.paired {
                 if let installed = signing.installed {
-                    LabeledContent("Last install", value: installed.formatted(date: .abbreviated, time: .shortened))
+                    LabeledContent(tr("Last install", "Sist installert"), value: displayOptions.timestamp(installed))
+                }
+                LabeledContent(tr("Last auto-renewal", "Sist automatisk fornyet"),
+                    value: signing.lastAutomatic.map { displayOptions.timestamp($0) } ?? "—")
+                LabeledContent(tr("Auto-renew", "Automatisk fornyelse")) {
+                    Picker("Auto-renew", selection: $signing.days) {
+                        Text(tr("Off", "Av")).tag(0)
+                        ForEach(1...5, id: \.self) { day in
+                            Text("\(day) " + (day == 1 ? tr("day before", "dag før") : tr("days before", "dager før"))).tag(day)
+                        }
+                    }.labelsHidden().disabled(signing.checking || signing.renewing)
+                }
+                if signing.syncedDays != signing.days {
+                    Text(tr("Changes take effect when the Mac confirms them.", "Endringer trer i kraft når Macen bekrefter dem.")).font(.caption)
                 }
                 Label(signing.message, systemImage: signing.connected ? "desktopcomputer" : "wifi")
                     .font(.footnote).foregroundStyle(.secondary)
-                Button("Renew now") { signing.check(manual: true) }
+                Button(tr("Renew now", "Forny nå")) { signing.check(manual: true) }
                     .buttonStyle(.borderedProminent).disabled(signing.checking || signing.renewing)
             } else {
-                Text("Run the P45 signing setup on your Mac to pair this installation.")
+                Text(tr("Run the P45 signing setup on your Mac to pair this installation.", "Kjør signeringsoppsettet på Macen for å koble til denne installasjonen."))
                     .font(.footnote)
             }
         }

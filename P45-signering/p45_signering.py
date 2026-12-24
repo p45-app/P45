@@ -33,6 +33,7 @@ PAIRING = BASE / "pairing.xcconfig"
 SERVICE = LABEL + ".bonjour"
 SERVICE_AGENT = AGENT.with_name(SERVICE + ".plist")
 RESULT = BASE / "last-attempt.json"
+POLICY = BASE / "renewal-policy.json"
 
 
 def stamp(epoch):
@@ -125,11 +126,19 @@ def pairing_key():
     return PAIRING.read_text().split("=", 1)[1].strip()
 
 
+def renewal_days():
+    return load(POLICY).get("days", 3)
+
+
 def install(config, first=False, automatic=False, force=False):
     old = load(STATE)
     now = time.time()
-    if not first and not force and old.get("device") == config["device"] and old.get("expires", 0) > now + 3 * DAY:
-        note(f"Sjekk fullført. Neste fornyelsesforsøk fra {stamp(old['expires'] - 3 * DAY)}.")
+    days = renewal_days()
+    if not first and automatic and not days:
+        note("Automatisk fornyelse er slått av i P45.")
+        return
+    if not first and not force and days and old.get("device") == config["device"] and old.get("expires", 0) > now + days * DAY:
+        note(f"Sjekk fullført. Neste fornyelsesforsøk fra {stamp(old['expires'] - days * DAY)}.")
         return
     note("Bygger og signerer P45 og widgeten med Xcode.")
     products = BASE / "produkter"
@@ -214,11 +223,15 @@ class SigningRequest(socketserver.BaseRequestHandler):
             self.request.sendall(challenge)
             with self.request.makefile("rb") as stream:
                 request = stream.read(65)
-            if len(request) != 65 or request[:1] not in (b"A", b"M"):
+            if len(request) != 65 or request[:1] not in (b"A", b"M", b"0", b"1", b"2", b"3", b"4", b"5"):
                 return
             expected = hmac.digest(key, b"request" + challenge + request[:33], "sha256")
             if not hmac.compare_digest(request[33:], expected):
                 return
+            if request[:1].isdigit():
+                requested = int(request[:1])
+                if requested != renewal_days():
+                    save(POLICY, {"days": requested})
             response = self.server.check(request[:1] == b"M")
             body = json.dumps(response).encode()
             tag = hmac.digest(key, b"response" + challenge + request[:33] + body, "sha256")
@@ -244,13 +257,15 @@ class SigningServer(socketserver.TCPServer):
         state = load(STATE)
         now = time.time()
         running = self.worker is not None and self.worker.poll() is None
-        due = state["expires"] <= now + 3 * DAY
+        days = renewal_days()
+        due = days > 0 and state["expires"] <= now + days * DAY
         if not running and (manual or due) and now >= self.next_attempt:
             args = ["/usr/bin/python3", str(SCRIPT), "forny", "--force" if manual else "--automatisk"]
             self.worker = subprocess.Popen(args)
             self.next_attempt = now + (60 if manual else 900)
             running = True
-        return {"installed": state["installed"], "expires": state["expires"],
+        return {"days": days, "lastAutomatic": state.get("last_automatic"),
+                "installed": state["installed"], "expires": state["expires"],
                 "running": running, "result": load(RESULT).get("result", "")}
 
 
@@ -329,7 +344,7 @@ def main():
                 raise
             if load(STATE) != before:
                 save(RESULT, {"result": "installed"})
-            elif args.force or before.get("expires", 0) <= time.time() + 3 * DAY:
+            elif args.force or (renewal_days() and before.get("expires", 0) <= time.time() + renewal_days() * DAY):
                 save(RESULT, {"result": "unchanged"})
 
 

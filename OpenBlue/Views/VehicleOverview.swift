@@ -12,8 +12,8 @@ struct VehicleOverview: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
             }.buttonStyle(.plain)
-                .accessibilityLabel("Car. " + panels.accessibilitySummary)
-                .accessibilityHint("Shows individual door and hatch status")
+                .accessibilityLabel(tr("Car. ", "Bil. ") + panels.accessibilitySummary)
+                .accessibilityHint(tr("Shows individual door and hatch status", "Viser status for hver dør og luke"))
             if !panels.open.isEmpty || !panels.complete {
                 Button(action: showDetails) {
                     HStack(spacing: 5) {
@@ -39,17 +39,15 @@ private struct VehicleIndicatorRow: View {
                     at: store.status.reportedAt, readFailed: store.statusReadFailed, now: timeline.date))
                     .frame(maxWidth: .infinity)
                 VStack(spacing: 3) {
-                    Text(store.status.odometerKM.map {
-                        $0.formatted(.number.locale(Locale(identifier: "en_GB")).precision(.fractionLength(0))) + " km"
-                    } ?? "— km")
+                    Text(displayOptions.distance(store.status.odometerKM))
                         .font(.system(size: 17, weight: .medium)).monospacedDigit()
                         .lineLimit(1).minimumScaleFactor(0.65)
-                    Text("Odometer").font(.system(size: 9)).foregroundStyle(.secondary)
+                    Text(tr("Odometer", "Kilometerstand")).font(.system(size: 9)).foregroundStyle(.secondary)
                 }.frame(maxWidth: .infinity, minHeight: 44)
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(store.status.odometerKM.map {
-                        "Last reported mileage: " + $0.formatted(.number.precision(.fractionLength(0))) + " kilometers"
-                    } ?? "Mileage unknown")
+                        tr("Last reported mileage: ", "Sist mottatt kilometerstand: ") + displayOptions.distance($0)
+                    } ?? tr("Mileage unknown", "Kilometerstand ukjent"))
                 ReportedActivityIcon(climate: false, state: .resolve(store.status.charging,
                     at: store.status.reportedAt, readFailed: store.statusReadFailed, now: timeline.date))
                     .frame(maxWidth: .infinity)
@@ -74,16 +72,16 @@ private struct ReportedActivityIcon: View {
             .foregroundStyle(state.active ? Color.vehicleTurquoise : Color.secondary.opacity(0.45))
             .shadow(color: state.active ? Color.vehicleTurquoise.opacity(0.3) : .clear, radius: 7)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel((climate ? "Climate: " : "Charging: ") + statusTitle)
+            .accessibilityLabel((climate ? tr("Climate: ", "Klima: ") : tr("Charging: ", "Lading: ")) + statusTitle)
     }
 
     private var statusTitle: String {
         switch state {
-        case .on: return climate ? "on" : "charging"
-        case .off: return climate ? "off" : "not charging"
-        case .staleOn: return climate ? "last reported on, older reading" : "last reported charging, older reading"
-        case .staleOff: return climate ? "last reported off, older reading" : "last reported not charging, older reading"
-        case .unknown: return "unknown"
+        case .on: return climate ? tr("on", "på") : tr("charging", "lader")
+        case .off: return climate ? tr("off", "av") : tr("not charging", "lader ikke")
+        case .staleOn: return climate ? tr("last reported on, older reading", "sist rapportert på, eldre avlesning") : tr("last reported charging, older reading", "sist rapportert lading, eldre avlesning")
+        case .staleOff: return climate ? tr("last reported off, older reading", "sist rapportert av, eldre avlesning") : tr("last reported not charging, older reading", "sist rapportert ingen lading, eldre avlesning")
+        case .unknown: return tr("unknown", "ukjent")
         }
     }
 }
@@ -118,7 +116,7 @@ struct CarPanelIndicator: View {
                 }
             case .failure:
                 Image(systemName: "exclamationmark.triangle").foregroundStyle(.secondary)
-                    .accessibilityLabel("Unable to load status icon")
+                    .accessibilityLabel(tr("Unable to load status icon", "Statusikon kunne ikke lastes"))
             }
         }
         .overlay(alignment: .bottomTrailing) {
@@ -177,10 +175,10 @@ struct CarPanelDetails: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .frame(minHeight: 70, idealHeight: 160, maxHeight: 210)
                 if store.demo {
-                    Toggle("Simulate open doors or hatches", isOn: $preview)
+                    Toggle(tr("Simulate open doors or hatches", "Demonstrer åpen dør/luke"), isOn: $preview)
                     if preview {
                         HStack {
-                            Menu("Select open doors and hatches") {
+                            Menu(tr("Select open doors and hatches", "Velg åpne deler")) {
                                 ForEach(CarPanel.allCases) { panel in
                                     Toggle(panel.title, isOn: Binding(get: { previewPanels.contains(panel) }, set: { open in
                                         if open { previewPanels.insert(panel) } else { previewPanels.remove(panel) }
@@ -188,7 +186,7 @@ struct CarPanelDetails: View {
                                 }
                             }
                             Spacer()
-                            Button(previewPanels.count == 6 ? "Close all" : "Open all") {
+                            Button(previewPanels.count == 6 ? tr("Close all", "Lukk alle") : tr("Open all", "Åpne alle")) {
                                 previewPanels = previewPanels.count == 6 ? [] : Set(CarPanel.allCases)
                             }
                         }.font(.caption)
@@ -203,11 +201,11 @@ struct CarPanelDetails: View {
                         Text(state.title).foregroundStyle(state == .open ? Color.vehicleTurquoise : .secondary)
                     }.font(.system(size: 14)).frame(minHeight: 24)
                 }
-                Text("Last reported status. A question mark means some data is missing.")
+                Text(tr("Last reported status. A question mark means some data is missing.", "Viser siste rapporterte tilstand, ikke sanntid. ? betyr at noe av statusen er ukjent."))
                     .font(.caption).foregroundStyle(.secondary)
             }.padding(20).background(Color.appBackground)
-                .navigationTitle("Doors and hatches").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .navigationTitle(tr("Doors and hatches", "Dører og luker")).navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("Done", "Ferdig")) { dismiss() } } }
         }
     }
 }

@@ -13,36 +13,42 @@ struct RootView: View {
                 VStack(spacing: 20) {
                     BlendedCarArtwork(asset: "P45Brand", horizontalFade: 0.14, verticalFade: 0.20)
                         .frame(height: 132).accessibilityHidden(true)
-                    ProgressView().tint(.mint).accessibilityLabel("Restoring session")
+                    ProgressView().tint(.mint).accessibilityLabel(tr("Restoring session", "Gjenoppretter innlogging"))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.appBackground.ignoresSafeArea())
             } else if store.connected && !store.requiresLogin {
                 TabView(selection: $store.selectedTab) {
-                    screen(HomeView(), title: store.vehicle?.name ?? "P45").tabItem { Label("Car", systemImage: "car.fill") }.tag(AppTab.car)
-                    screen(ClimateView(), title: "Climate").tabItem { Label("Climate", systemImage: "wind") }.tag(AppTab.climate)
-                    screen(ChargingView(), title: "Charging").tabItem { Label("Charging", systemImage: "bolt.fill") }.tag(AppTab.charging)
-                    screen(LocationView(), title: "Map", pullToRefresh: false).tabItem { Label("Map", systemImage: "map") }.tag(AppTab.map)
+                    screen(HomeView(), title: store.vehicle?.displayName ?? "P45").tabItem { Label(tr("Car", "Bil"), systemImage: "car.fill") }.tag(AppTab.car)
+                    screen(ClimateView(), title: tr("Climate", "Klima")).tabItem { Label(tr("Climate", "Klima"), systemImage: "wind") }.tag(AppTab.climate)
+                    screen(ChargingView(), title: tr("Charging", "Lading")).tabItem { Label(tr("Charging", "Lading"), systemImage: "bolt.fill") }.tag(AppTab.charging)
+                    screen(LocationView(), title: tr("Map", "Kart"), pullToRefresh: false).tabItem { Label(tr("Map", "Kart"), systemImage: "map") }.tag(AppTab.map)
                 }
             } else { NavigationStack { LoginView() } }
         }
         .onChange(of: store.connected) { _, connected in
             if connected { starting = false }
         }
-        .sheet(isPresented: $settings) { NavigationStack { SettingsView().environmentObject(signing) } }
+        .onChange(of: settings) { _, presented in
+            if !presented { WidgetStatusPublisher.publish(store.widgetSnapshot) }
+        }
+        .sheet(isPresented: $settings) { NavigationStack { SettingsView() }.environmentObject(signing) }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active { signing.check() }
             if phase == .background { store.enteredBackground() }
         }
-        .task(id: "\(scenePhase)-\(store.connected)-\(store.requiresLogin)") {
+        .task(id: "\(scenePhase)-\(displayOptions.language)-\(displayOptions.clock)") {
+            if scenePhase == .active { await signing.scheduleReminder() }
+        }
+        .task(id: "\(scenePhase)-\(store.connected)-\(store.requiresLogin)-\(displayOptions.refreshSeconds)") {
             guard scenePhase == .active, !store.requiresLogin else { return }
             await store.becameActive()
             guard !Task.isCancelled else { return }
             starting = false
             WidgetActionCoordinator.shared.reviewWhenOpened()
             guard store.connected, !store.requiresLogin else { return }
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(45)) } catch { return }
+            while !Task.isCancelled && displayOptions.refreshSeconds > 0 {
+                do { try await Task.sleep(for: .seconds(displayOptions.refreshSeconds)) } catch { return }
                 guard !Task.isCancelled, !store.requiresLogin else { return }
                 await store.refresh(silent: true)
             }
@@ -68,7 +74,7 @@ struct RootView: View {
                             Button { settings = true } label: {
                                 Image(systemName: "slider.horizontal.3").font(.system(size: 18))
                                     .frame(width: 44, height: 44)
-                            }.buttonStyle(.plain).accessibilityLabel("Settings")
+                            }.buttonStyle(.plain).accessibilityLabel(tr("Settings", "Innstillinger"))
                         }
                     }.padding(.horizontal, 22).frame(height: 50).background(Color.appBackground)
                 }
@@ -80,7 +86,7 @@ struct RootView: View {
     private func refreshableContent<Content: View>(_ content: Content, enabled: Bool) -> some View {
         if enabled {
             PullToRefreshView(content: content)
-                .accessibilityAction(named: Text("Refresh from car")) {
+                .accessibilityAction(named: Text(tr("Refresh from car", "Oppdater fra bilen"))) {
                     Task { await store.refreshFromUser() }
                 }
                 .background(Color.appBackground)
@@ -105,14 +111,15 @@ struct LoginView: View {
                     .frame(maxWidth: .infinity).frame(height: 132)
                     .accessibilityHidden(true)
                 Text("P45").font(.system(size: 40, weight: .light))
+                LanguagePicker()
             }
             VStack(spacing: 0) {
-                TextField("Email", text: $email).textContentType(.username).keyboardType(.emailAddress)
+                TextField(tr("Email", "E-post"), text: $email).textContentType(.username).keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().padding(16)
                     .focused($focusedField, equals: .email).submitLabel(.next)
                     .onSubmit { focusedField = .password }
                 Divider().padding(.horizontal, 16)
-                SecureField("Password", text: $password).textContentType(.password).padding(16)
+                SecureField(tr("Password", "Passord"), text: $password).textContentType(.password).padding(16)
                     .focused($focusedField, equals: .password).submitLabel(.done)
                     .onSubmit { focusedField = nil }
             }.background(Color.appCard, in: RoundedRectangle(cornerRadius: 20))
@@ -120,18 +127,18 @@ struct LoginView: View {
                 focusedField = nil
                 Task { await store.login(email: email, password: password); password = "" }
             } label: {
-                HStack { Spacer(); if store.busy { ProgressView() } else { Text("Sign in with myHyundai").bold() }; Spacer() }.padding(10)
+                HStack { Spacer(); if store.busy { ProgressView() } else { Text(tr("Sign in with myHyundai", "Logg inn med myHyundai")).bold() }; Spacer() }.padding(10)
             }.buttonStyle(.borderedProminent)
                 .disabled(store.busy || email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || password.isEmpty)
-            Button("Explore demo car", action: exploreDemo)
+            Button(tr("Explore demo car", "Utforsk med demobil"), action: exploreDemo)
                 .frame(minHeight: 44).disabled(store.busy)
             if store.canRetryStoredLogin {
-                Button("Retry saved sign-in") { Task { await store.restore() } }
+                Button(tr("Retry saved sign-in", "Prøv lagret innlogging igjen")) { Task { await store.restore() } }
                     .font(.footnote).frame(minHeight: 44).disabled(store.busy)
             }
             if focusedField == nil {
                 Spacer(minLength: 0)
-                Button("About P45 and privacy") { details = true }.font(.footnote)
+                Button(tr("About P45 and privacy", "Om P45 og personvern")) { details = true }.font(.footnote)
             }
         }.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
@@ -140,13 +147,13 @@ struct LoginView: View {
             }
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
-                    Button("Demo car", action: exploreDemo).disabled(store.busy)
-                        .accessibilityLabel("Explore demo car")
+                    Button(tr("Demo car", "Demobil"), action: exploreDemo).disabled(store.busy)
+                        .accessibilityLabel(tr("Explore demo car", "Utforsk med demobil"))
                     Spacer()
-                    Button("Done") { focusedField = nil }
+                    Button(tr("Done", "Ferdig")) { focusedField = nil }
                 }
             }
-            .sheet(isPresented: $details) { InformationSheet(title: "About P45", text: "Independent iPhone app for European myHyundai accounts. Login tokens are stored in Keychain on this iPhone. P45 does not store passwords or use analytics. Unaffiliated with Hyundai.") }
+            .sheet(isPresented: $details) { InformationSheet(title: tr("About P45", "Om P45"), text: tr("Independent iPhone app for European myHyundai accounts. Login tokens are stored in Keychain on this iPhone. P45 does not store passwords or use analytics. Unaffiliated with Hyundai.", "Uoffisiell iPhone-app for europeisk myHyundai. Passordet lagres ikke. Innloggings- og fornyelsesnøkler lagres i Nøkkelring på denne iPhonen. Ingen egen server eller analyseverktøy. Appen er ikke tilknyttet Hyundai.")) }
     }
 
     private func exploreDemo() {
@@ -157,8 +164,12 @@ struct LoginView: View {
 }
 
 extension Color {
-    static let appBackground = Color(red: 11 / 255.0, green: 16 / 255.0, blue: 23 / 255.0)
-    static let appCard = Color(red: 0.075, green: 0.09, blue: 0.105)
+    static let appBackground = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .light ? .systemGroupedBackground : UIColor(red: 11/255, green: 16/255, blue: 23/255, alpha: 1)
+    })
+    static let appCard = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .light ? .white : UIColor(red: 0.075, green: 0.09, blue: 0.105, alpha: 1)
+    })
 }
 
 struct InformationSheet: View {
@@ -170,7 +181,7 @@ struct InformationSheet: View {
             VStack(alignment: .leading, spacing: 20) { Text(text); Spacer(minLength: 0) }
                 .padding(24).background(Color.appBackground)
                 .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("Done", "Ferdig")) { dismiss() } } }
         }
     }
 }
@@ -187,11 +198,11 @@ struct StatusBanner: View {
                         .font(.caption).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 }.buttonStyle(.plain)
                 if store.commandName == nil {
-                    Button { store.message = nil } label: { Image(systemName: "xmark") }.accessibilityLabel("Dismiss")
+                    Button { store.message = nil } label: { Image(systemName: "xmark") }.accessibilityLabel(tr("Dismiss", "Lukk melding"))
                 }
             }.padding(.horizontal, 20).padding(.vertical, 10).background(Color.appCard)
                 .sheet(isPresented: $details) {
-                    InformationSheet(title: store.commandName ?? "Last action", text: store.message ?? "Waiting for the car.")
+                    InformationSheet(title: store.commandName ?? tr("Last action", "Siste handling"), text: store.message ?? tr("Waiting for the car.", "Venter på svar fra bilen."))
                 }
         }
     }
@@ -209,7 +220,7 @@ struct CompactStatusLine: View {
             Button { details = true } label: {
                 HStack(spacing: 7) {
                     Circle().fill(tone(age)).frame(width: 7, height: 7)
-                    Text("Last status").lineLimit(1)
+                    Text(tr("Last status", "Siste status")).lineLimit(1)
                     Text(timestamp(store.status.reportedAt)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
                     if climate {
                         if state == .on { ClimateActivityIcon(active: true).frame(width: 12, height: 12).foregroundStyle(.mint) }
@@ -232,19 +243,19 @@ struct CompactStatusLine: View {
     }
     private func timestamp(_ date: Date?) -> String {
         guard let date else { return "—" }
-        let time = date.formatted(date: .omitted, time: .shortened)
+        let time = displayOptions.time(date)
         if Calendar.current.isDateInToday(date) { return time }
-        if Calendar.current.isDateInYesterday(date) { return "yesterday " + time }
-        return date.formatted(date: .abbreviated, time: .shortened)
+        if Calendar.current.isDateInYesterday(date) { return tr("yesterday ", "i går ") + time }
+        return displayOptions.timestamp(date)
     }
     private func shortTitle(_ state: ClimateDisplayState) -> String {
         switch state {
-        case .on, .staleOn: return "· Climate on"
-        case .off, .staleOff: return "· Climate off"
-        case .starting: return "· Starting"
-        case .stopping: return "· Stopping"
-        case .waitingForOn, .waitingForOff: return "· Waiting"
-        case .unknown: return "· Climate unknown"
+        case .on, .staleOn: return tr("· Climate on", "· Klima på")
+        case .off, .staleOff: return tr("· Climate off", "· Klima av")
+        case .starting: return tr("· Starting", "· Starter")
+        case .stopping: return tr("· Stopping", "· Stopper")
+        case .waitingForOn, .waitingForOff: return tr("· Waiting", "· Venter")
+        case .unknown: return tr("· Climate unknown", "· Klima ukjent")
         }
     }
 }
@@ -257,23 +268,23 @@ struct StatusDetailsView: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 22) {
                 if climate { Label(store.climateDisplay.title, systemImage: "wind").font(.title3.bold()) }
-                if let date = store.status.reportedAt { LabeledContent("Vehicle report", value: date.formatted(date: .abbreviated, time: .standard)) }
-                if let date = store.lastStatusReadAt { LabeledContent("Last checked", value: date.formatted(date: .omitted, time: .standard)) }
-                Text("P45 reads cached Hyundai status at launch and during use. Green means under 5 minutes old, orange 5–30 minutes, red over 30 minutes. Gray means the time is unknown.")
+                if let date = store.status.reportedAt { LabeledContent(tr("Vehicle report", "Bilen rapporterte"), value: displayOptions.timestamp(date, seconds: true)) }
+                if let date = store.lastStatusReadAt { LabeledContent(tr("Last checked", "Sist hentet"), value: displayOptions.time(date, seconds: true)) }
+                Text(tr("P45 reads cached Hyundai status at launch and during use. Green means under 5 minutes old, orange 5–30 minutes, red over 30 minutes. Gray means the time is unknown.", "Appen leser Hyundais lagrede status når den åpnes og mens du bruker den. Denne kan være forsinket. Prikken viser bare alderen: grønn under 5 minutter, oransje 5–30 minutter, rød over 30 minutter. Grå betyr at tidspunkt mangler eller er ugyldig. Fargen betyr ikke at det er feil på bilen."))
                     .font(.footnote).foregroundStyle(.secondary)
                 if store.statusReadFailed {
-                    Label("Last check failed", systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
+                    Label(tr("Last check failed", "Siste lesing mislyktes"), systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
                 }
                 if climate {
-                    LabeledContent("Steering wheel heat", value: store.status.heatedWheel.map { $0 ? "On" : "Off" } ?? "Unknown")
+                    LabeledContent(tr("Steering wheel heat", "Rattvarme, rapportert"), value: store.status.heatedWheel.map { $0 ? tr("On", "På") : tr("Off", "Av") } ?? tr("Unknown", "Ukjent"))
                 }
-                Button("Read cached status") { Task { await store.refresh() } }.buttonStyle(.bordered).disabled(store.busy)
-                Button("Check with car") { Task { await store.refresh(wake: true) } }.buttonStyle(.borderedProminent).disabled(store.busy)
-                Text("Checking with the car wakes its modem.").font(.caption).foregroundStyle(.secondary)
+                Button(tr("Read cached status", "Les lagret status")) { Task { await store.refresh() } }.buttonStyle(.bordered).disabled(store.busy)
+                Button(tr("Check with car", "Kontroller mot bilen")) { Task { await store.refresh(wake: true) } }.buttonStyle(.borderedProminent).disabled(store.busy)
+                Text(tr("Checking with the car wakes its modem.", "Kontroll mot bilen vekker bilens modem.")).font(.caption).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             }.padding(24).background(Color.appBackground)
-                .navigationTitle("Status details").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .navigationTitle(tr("Status details", "Statusdetaljer")).navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("Done", "Ferdig")) { dismiss() } } }
         }
     }
 }

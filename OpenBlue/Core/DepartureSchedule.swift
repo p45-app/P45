@@ -3,8 +3,8 @@ import Foundation
 enum DepartureWeekday: Int, CaseIterable, Identifiable, Sendable {
     case monday = 1, tuesday, wednesday, thursday, friday, saturday, sunday = 0
     var id: Int { rawValue }
-    var shortName: String { ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"][rawValue] }
-    var title: String { ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][rawValue] }
+    var shortName: String { [tr("Su", "Sø"), tr("Mo", "Ma"), tr("Tu", "Ti"), tr("We", "On"), tr("Th", "To"), "Fr", tr("Sa", "Lø")][rawValue] }
+    var title: String { [tr("Sunday", "Søndag"), tr("Monday", "Mandag"), tr("Tuesday", "Tirsdag"), tr("Wednesday", "Onsdag"), tr("Thursday", "Torsdag"), tr("Friday", "Fredag"), tr("Saturday", "Lørdag")][rawValue] }
 }
 
 struct DepartureDraft: Equatable, Sendable {
@@ -59,7 +59,7 @@ struct DepartureScheduleSnapshot: Equatable, Sendable {
     private let settings: Data
 
     private static func incomplete(_ field: String) -> CarError {
-        .message("Hyundai returned incomplete departure settings (\(field)). Fetch the schedule again.")
+        .message(tr("Hyundai returned incomplete departure settings (\(field)). Fetch the schedule again.", "Hyundai sendte ufullstendige eller ukjente avreiseinnstillinger (\(field)). Ingen plan er endret. Prøv Hent fra bilen."))
     }
 
     static func parse(_ info: [String: Any], now: Date = Date()) throws -> Self {
@@ -76,7 +76,7 @@ struct DepartureScheduleSnapshot: Equatable, Sendable {
         var plans = [DeparturePlan]()
         for (index, key) in ["reservChargeInfo", "reserveChargeInfo2"].enumerated() {
             var slot = reservations.object(key).object("reservChargeInfoDetail")
-            guard let enabled = slot.flag("reservChargeSet") else { throw incomplete("departure \(index + 1)") }
+            guard let enabled = slot.flag("reservChargeSet") else { throw incomplete(tr("departure \(index + 1)", "avreise \(index + 1)")) }
             var timing = slot.object("reservInfo")
             guard let rawDays = timing["day"] as? [Any], !rawDays.isEmpty else { throw incomplete("weekdays") }
             let days = try rawDays.map { value -> Int in
@@ -125,7 +125,7 @@ struct DepartureScheduleSnapshot: Equatable, Sendable {
 
     func payload(editing index: Int, draft: DepartureDraft) throws -> [String: Any] {
         guard plans.indices.contains(index), draft.valid else {
-            throw CarError.message("Choose a valid departure time, at least one weekday and a temperature from 17 to 27 °C in half-degree steps.")
+            throw CarError.message(tr("Choose a valid departure time, at least one weekday and a temperature from 17 to 27 °C in half-degree steps.", "Velg gyldig avreisetid, minst én ukedag og 17–27 °C i halve grader."))
         }
         var payload = try basePayload()
         let key = "reservChargeInfo\(index + 1)"
@@ -252,6 +252,6 @@ enum DepartureSaveState: Equatable {
 struct DepartureWriteUncertain: LocalizedError {
     let submission: DepartureSubmission
     var errorDescription: String? {
-        "No reply received. Fetch the schedule to check whether it was saved before trying again."
+        tr("No reply received. Fetch the schedule to check whether it was saved before trying again.", "Svaret på lagringen mangler. Endringen kan være sendt til bilen. Hent fra bilen før du prøver å lagre igjen.")
     }
 }

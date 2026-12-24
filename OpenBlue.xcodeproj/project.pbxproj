@@ -11,6 +11,7 @@
 		0AB26301A1E3DDD31BAB1B8E /* OpenBlue/Core/WidgetStatusPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF7F05D81D7A0CECB3E9726 /* OpenBlue/Core/WidgetStatusPublisher.swift */; };
 		105A3FBEEA79FF8633840D7B /* OpenBlue/Views/HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 376EA6F3C29D31EB2B00C3A3 /* OpenBlue/Views/HomeView.swift */; };
 		20D8B0BC4316E510AE9FC683 /* P45Shared/WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C492B48A99F45956753BE48 /* P45Shared/WidgetSnapshot.swift */; };
+		FE81A4C42ACFD2B023D08799 /* P45Shared/DisplayPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE81A4C42ACFD2B023D08797 /* P45Shared/DisplayPreferences.swift */; };
 		2374EEE43C6CA353E0B0B8BB /* OpenBlue/Views/PullToRefreshView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A220034172DB5047C3B7D6 /* OpenBlue/Views/PullToRefreshView.swift */; };
 		283E4AB7F1FC8E82456B1D50 /* OpenBlue/Views/RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74D777822FEF34173205B232 /* OpenBlue/Views/RootView.swift */; };
 		33671063290076136E7BAFC6 /* OpenBlueTests/WidgetControlTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DBFE200F93F048B9BF66C88 /* OpenBlueTests/WidgetControlTests.swift */; };
@@ -28,6 +29,7 @@
 		6B186F55A880DED9C9598192 /* P45Shared/WidgetControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB2C1F67AA0457328AE69959 /* P45Shared/WidgetControls.swift */; };
 		6F879292124172745459A4A3 /* OpenBlue/Core/CarStatusSVG.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ADD9374B27358670D4601B9 /* OpenBlue/Core/CarStatusSVG.swift */; };
 		768A8350041A33C710B8826D /* P45Shared/WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C492B48A99F45956753BE48 /* P45Shared/WidgetSnapshot.swift */; };
+		FE81A4C42ACFD2B023D08798 /* P45Shared/DisplayPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE81A4C42ACFD2B023D08797 /* P45Shared/DisplayPreferences.swift */; };
 		877B9D23DE05653A7635CA34 /* OpenBlue/Core/SessionCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = B397AFD8B29D33BCE532F6E7 /* OpenBlue/Core/SessionCredentials.swift */; };
 		8B0B92E9935BF6E768399E47 /* OpenBlue/Views/SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7FED61E2DDA07721699155 /* OpenBlue/Views/SettingsView.swift */; };
 		902120A71787E84188D68A7D /* OpenBlueTests/SessionRenewalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D9CE1BED01B2B39A1ABFDE /* OpenBlueTests/SessionRenewalTests.swift */; };
@@ -116,6 +118,7 @@
 		6EF7F05D81D7A0CECB3E9726 /* OpenBlue/Core/WidgetStatusPublisher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenBlue/Core/WidgetStatusPublisher.swift; sourceTree = SOURCE_ROOT; };
 		74D777822FEF34173205B232 /* OpenBlue/Views/RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenBlue/Views/RootView.swift; sourceTree = SOURCE_ROOT; };
 		7C492B48A99F45956753BE48 /* P45Shared/WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P45Shared/WidgetSnapshot.swift; sourceTree = SOURCE_ROOT; };
+		FE81A4C42ACFD2B023D08797 /* P45Shared/DisplayPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P45Shared/DisplayPreferences.swift; sourceTree = SOURCE_ROOT; };
 		7F000A9BB0714BA26061A411 /* OpenBlue/Core/Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenBlue/Core/Models.swift; sourceTree = SOURCE_ROOT; };
 		7FEEF019BB485CE33795AE2E /* OpenBlue/App/OpenBlueApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenBlue/App/OpenBlueApp.swift; sourceTree = SOURCE_ROOT; };
 		95350D0050C1BB2884781B58 /* OpenBlue/Views/ClimateStartButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenBlue/Views/ClimateStartButton.swift; sourceTree = SOURCE_ROOT; };
@@ -222,6 +225,7 @@
 				DB2C1F67AA0457328AE69959 /* P45Shared/WidgetControls.swift */,
 				117D0E5F04599CF4B4AE47CC /* P45Shared/WidgetIntents.swift */,
 				7C492B48A99F45956753BE48 /* P45Shared/WidgetSnapshot.swift */,
+				FE81A4C42ACFD2B023D08797 /* P45Shared/DisplayPreferences.swift */,
 				D00713F560C5A134B349CF51 /* P45Shared/WidgetSnapshotStorage.swift */,
 				3E2083ACCEC000F25EB29C48 /* P45Widgets/Info.plist */,
 				F374120EA7B78348E7675C47 /* P45Widgets/P45Widgets.entitlements */,
@@ -370,6 +374,7 @@
 				5C3FAB1C84C58FDAFA0986D4 /* P45Shared/WidgetControls.swift in Sources */,
 				4AFFCCD2D8CCE9B7FC0C4558 /* P45Shared/WidgetIntents.swift in Sources */,
 				20D8B0BC4316E510AE9FC683 /* P45Shared/WidgetSnapshot.swift in Sources */,
+				FE81A4C42ACFD2B023D08799 /* P45Shared/DisplayPreferences.swift in Sources */,
 				FB2A375F924F069C2537EB3F /* P45Shared/WidgetSnapshotStorage.swift in Sources */,
 				4C783372C88CD538795391F9 /* P45Widgets/P45Widgets.swift in Sources */,
 			);
@@ -406,6 +411,7 @@
 				6B186F55A880DED9C9598192 /* P45Shared/WidgetControls.swift in Sources */,
 				60F5578E821C34C74F9EBC61 /* P45Shared/WidgetIntents.swift in Sources */,
 				768A8350041A33C710B8826D /* P45Shared/WidgetSnapshot.swift in Sources */,
+				FE81A4C42ACFD2B023D08798 /* P45Shared/DisplayPreferences.swift in Sources */,
 				DB872F12A4B0016C125F2E81 /* P45Shared/WidgetSnapshotStorage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -497,7 +503,7 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = OpenBlue/P45.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 28;
+				CURRENT_PROJECT_VERSION = 29;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -512,7 +518,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.14.0;
+				MARKETING_VERSION = 0.15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(P45_APP_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -576,7 +582,7 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = P45Widgets/P45Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 28;
+				CURRENT_PROJECT_VERSION = 29;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = P45Widgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = P45;
@@ -586,7 +592,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.14.0;
+				MARKETING_VERSION = 0.15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(P45_APP_BUNDLE_ID).widgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -607,7 +613,7 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = OpenBlue/P45.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 28;
+				CURRENT_PROJECT_VERSION = 29;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_TESTABILITY = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -622,7 +628,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.14.0;
+				MARKETING_VERSION = 0.15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(P45_APP_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -641,7 +647,7 @@
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_ENTITLEMENTS = P45Widgets/P45Widgets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 28;
+				CURRENT_PROJECT_VERSION = 29;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = P45Widgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = P45;
@@ -651,7 +657,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.14.0;
+				MARKETING_VERSION = 0.15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(P45_APP_BUNDLE_ID).widgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

@@ -20,6 +20,7 @@ struct WidgetSnapshot: Codable, Equatable {
     var winterTemperature: Double?
     var activity: WidgetActivity?
     var cabinTarget: Double?
+    var odometerKM: Double?
 
     static let signedOut = Self(availability: .signedOut, vehicleName: "IONIQ 5", readFailed: false, demo: false)
 
@@ -31,6 +32,7 @@ struct WidgetSnapshot: Codable, Equatable {
         }
         var result = self
         result.vehicleName = String(vehicleName.prefix(60))
+        if odometerKM.map({ !$0.isFinite || $0 < 0 }) == true { result.odometerKM = nil }
         if battery.map({ !$0.isFinite || !(0...100).contains($0) }) == true { result.battery = nil }
         if rangeKM.map({ !$0.isFinite || $0 < 0 }) == true { result.rangeKM = nil }
         if summerTemperature.map({ !$0.isFinite || !(14...31.5).contains($0) }) == true { result.summerTemperature = nil }
@@ -63,22 +65,22 @@ struct WidgetSnapshot: Codable, Equatable {
     }
 
     func lockActionTitle(at date: Date) -> String {
-        guard freshness(at: date) == .fresh, let locked = reportedLock(at: date) else { return "Open car" }
-        return locked ? "Unlock" : "Lock"
+        guard freshness(at: date) == .fresh, let locked = reportedLock(at: date) else { return tr("Open car", "Åpne bil") }
+        return locked ? tr("Unlock", "Lås opp") : tr("Lock", "Lås")
     }
 
     func lockStatusText(at date: Date) -> String {
-        guard let locked = reportedLock(at: date) else { return "Lock unknown" }
-        if freshness(at: date) == .fresh { return locked ? "Locked" : "Unlocked" }
-        return locked ? "Last locked" : "Last unlocked"
+        guard let locked = reportedLock(at: date) else { return tr("Lock unknown", "Låsestatus ukjent") }
+        if freshness(at: date) == .fresh { return locked ? tr("Locked", "Låst") : tr("Unlocked", "Ulåst") }
+        return locked ? tr("Last locked", "Sist låst") : tr("Last unlocked", "Sist ulåst")
     }
 
     var batteryText: String { battery.map { "\(Int($0.rounded()))%" } ?? "—%" }
     var rangeText: String {
-        rangeKM.map { $0.formatted(.number.precision(.fractionLength(0))) + " km" } ?? "— km"
+        displayOptions.distance(displayOptions.showMileage ? odometerKM : rangeKM)
     }
     var chargingText: String {
-        charging.map { $0 ? "Charging" : "Not charging" } ?? "Charge status unknown"
+        charging.map { $0 ? tr("Charging", "Lading") : tr("Not charging", "Lader ikke") } ?? tr("Charge status unknown", "Ladestatus ukjent")
     }
 
     func freshForControls(at date: Date) -> Bool {

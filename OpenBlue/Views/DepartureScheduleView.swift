@@ -40,19 +40,19 @@ struct DepartureScheduleView: View {
                 VStack(spacing: compact ? 6 : 16) {
                     if let source {
                         if !enteringPIN {
-                            Picker("Departure schedule", selection: $index) {
+                            Picker(tr("Departure schedule", "Avreiseplan"), selection: $index) {
                                 Text("Plan 1").tag(0)
                                 Text("Plan 2").tag(1)
                             }.pickerStyle(.segmented).disabled(store.busy)
                             feedback
-                            Toggle("Scheduled climate", isOn: draft.enabled).tint(.mint).disabled(store.busy)
+                            Toggle(tr("Scheduled climate", "Planlagt klima"), isOn: draft.enabled).tint(.mint).disabled(store.busy)
                             VStack(spacing: compact ? 6 : 16) {
-                                DatePicker("Ready to leave", selection: clock, displayedComponents: [.hourAndMinute])
+                                DatePicker(tr("Ready to leave", "Klar til avreise"), selection: clock, displayedComponents: [.hourAndMinute])
                                     .datePickerStyle(.compact)
                                     .environment(\.timeZone, Self.calendar.timeZone)
-                                    .environment(\.locale, Locale(identifier: "en_GB"))
+                                    .environment(\.locale, displayOptions.locale)
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text("Weekly · Oslo time").font(.caption).foregroundStyle(.secondary)
+                                    Text(tr("Weekly · Oslo time", "Gjenta hver uke · norsk tid")).font(.caption).foregroundStyle(.secondary)
                                     HStack(spacing: 5) {
                                         ForEach(DepartureWeekday.allCases) { day in
                                             let selected = drafts[index].days.contains(day.rawValue)
@@ -65,39 +65,39 @@ struct DepartureScheduleView: View {
                                                     .background(selected ? Color.mint.opacity(0.22) : Color.appCard,
                                                         in: RoundedRectangle(cornerRadius: 10))
                                             }.buttonStyle(.plain).accessibilityLabel(day.title)
-                                                .accessibilityValue(selected ? "Selected" : "Not selected")
+                                                .accessibilityValue(selected ? tr("Selected", "Valgt") : tr("Not selected", "Ikke valgt"))
                                         }
                                     }
                                 }
-                                Stepper("Temperature: \(drafts[index].temperature.formatted()) °C", value: draft.temperature, in: 17...27, step: 0.5)
-                                Toggle("Front defrost", isOn: draft.defrost).tint(.mint)
+                                Stepper(tr("Temperature", "Temperatur") + " " + displayOptions.temperature(drafts[index].temperature), value: draft.temperature, in: 17...27, step: 0.5)
+                                Toggle(tr("Front defrost", "Avising foran"), isOn: draft.defrost).tint(.mint)
                             }.disabled(!drafts[index].enabled || store.busy)
-                            Text("The car manages preconditioning while connected to an AC charger. Departure time also affects scheduled charging.")
+                            Text(tr("The car manages preconditioning while connected to an AC charger. Departure time also affects scheduled charging.", "Bilen styrer forvarmingen før avreise. Krever tilkoblet AC-lader. Avreisetiden brukes også av eventuell planlagt lading."))
                                 .font(.caption).foregroundStyle(.secondary)
                         } else {
-                            Text("Plan \(index + 1) · \(drafts[index].enabled ? drafts[index].timeText : "climate off") · \(drafts[index].temperature.formatted()) °C")
+                            Text("Plan \(index + 1) · \(drafts[index].enabled ? displayOptions.time(clock.wrappedValue, zone: Self.calendar.timeZone) : tr("climate off", "klima av")) · \(displayOptions.temperature(drafts[index].temperature))")
                                 .font(.subheadline)
                             feedback
                         }
                         if store.departureAwaitingVerification {
-                            Button("Use current schedule") {
+                            Button(tr("Use current schedule", "Bruk gjeldende plan")) {
                                 store.useReportedDeparturePlan()
                                 if !store.departureAwaitingVerification, let snapshot = store.departureSchedule {
                                     self.source = snapshot
                                     drafts = snapshot.plans.map(\.draft)
                                 }
                             }.disabled(!store.canUseReportedDeparturePlan)
-                            Text("A change already sent to the car will still apply.").font(.caption2).foregroundStyle(.secondary)
+                            Text(tr("A change already sent to the car will still apply.", "Dette trekker ikke tilbake en sendt endring.")).font(.caption2).foregroundStyle(.secondary)
                         } else if !store.demo {
-                            SecureField("Bluelink PIN · 4 digits", text: $pin)
+                            SecureField(tr("Bluelink PIN · 4 digits", "Bluelink-PIN · 4 siffer"), text: $pin)
                                 .keyboardType(.numberPad).textContentType(.password)
                                 .focused($enteringPIN).padding(12).background(Color.appCard, in: RoundedRectangle(cornerRadius: 12))
                                 .disabled(store.busy || store.departureAwaitingVerification)
-                            Text("The PIN is used only when saving.").font(.caption2).foregroundStyle(.secondary)
+                            Text(tr("The PIN is used only when saving.", "PIN brukes ved lagring og lagres ikke.")).font(.caption2).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
                         HStack(spacing: 12) {
-                            Button("Fetch from car") { Task { await load(wake: true) } }
+                            Button(tr("Fetch from car", "Hent fra bilen")) { Task { await load(wake: true) } }
                                 .buttonStyle(.bordered).disabled(store.busy)
                             Button {
                                 enteringPIN = false
@@ -114,28 +114,28 @@ struct DepartureScheduleView: View {
                                 }
                             } label: {
                                 if store.busy { ProgressView() }
-                                else { Text("Save schedule \(index + 1)").bold() }
+                                else { Text(tr("Save schedule \(index + 1)", "Lagre plan \(index + 1)")).bold() }
                             }.buttonStyle(.borderedProminent).disabled(!canSave)
                         }
                     } else {
                         Spacer(minLength: 0)
-                        if store.busy || !loaded { ProgressView("Fetching schedule …") }
+                        if store.busy || !loaded { ProgressView(tr("Fetching schedule …", "Henter avreiseplan …")) }
                         else {
-                            Text(store.departureError ?? "Schedule not yet loaded.").font(.callout).multilineTextAlignment(.center)
-                            Button("Fetch from car") { Task { await load(wake: true) } }.buttonStyle(.borderedProminent)
+                            Text(store.departureError ?? tr("Schedule not yet loaded.", "Planen er ikke hentet ennå.")).font(.callout).multilineTextAlignment(.center)
+                            Button(tr("Fetch from car", "Hent fra bilen")) { Task { await load(wake: true) } }.buttonStyle(.borderedProminent)
                         }
                         Spacer(minLength: 0)
                     }
                 }.padding(compact ? 16 : 22).frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Color.appBackground.ignoresSafeArea().onTapGesture { enteringPIN = false })
             }
-            .navigationTitle("Departure schedule").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(tr("Departure schedule", "Avreiseplan")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.disabled(store.busy) }
-                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { enteringPIN = false } }
+                ToolbarItem(placement: .confirmationAction) { Button(tr("Done", "Ferdig")) { dismiss() }.disabled(store.busy) }
+                ToolbarItemGroup(placement: .keyboard) { Spacer(); Button(tr("Done", "Ferdig")) { enteringPIN = false } }
             }
             .interactiveDismissDisabled(store.busy)
-            .sheet(isPresented: $errorDetails) { InformationSheet(title: "Departure schedule", text: store.departureError ?? "") }
+            .sheet(isPresented: $errorDetails) { InformationSheet(title: tr("Departure schedule", "Avreiseplan"), text: store.departureError ?? "") }
             .task { await load(wake: false) }
         }
     }
@@ -149,22 +149,22 @@ struct DepartureScheduleView: View {
                 if store.departureError != nil {
                     Spacer(minLength: 0)
                     Button { errorDetails = true } label: { Image(systemName: "info.circle.fill").foregroundStyle(.orange) }
-                        .accessibilityLabel("Show full Hyundai message")
+                        .accessibilityLabel(tr("Show full Hyundai message", "Vis hele meldingen fra Hyundai"))
                 }
             }.foregroundStyle(store.departureState == .verified && !changed ? Color.mint : .secondary)
-            if store.demo { Text("Demo · no vehicle connection").font(.caption).foregroundStyle(.orange) }
+            if store.demo { Text(tr("Demo · no vehicle connection", "Demo · ingen bil kontaktes")).font(.caption).foregroundStyle(.orange) }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var feedbackTitle: String {
         switch store.departureState {
-        case .sending: return "Sending schedule …"
-        case .verifying: return "Verifying with Hyundai …"
-        case .unverified: return "Sent · unverified"
-        case .verified where !changed: return store.demo ? "Saved in demo" : "Confirmed by Hyundai"
+        case .sending: return tr("Sending schedule …", "Sender avreiseplan …")
+        case .verifying: return tr("Verifying with Hyundai …", "Kontrollerer hos Hyundai …")
+        case .unverified: return tr("Sent · unverified", "Sendt · ikke verifisert")
+        case .verified where !changed: return store.demo ? tr("Saved in demo", "Lagret i demo") : tr("Confirmed by Hyundai", "Bekreftet fra Hyundai")
         default:
-            if store.departureError != nil { return "Check departure schedule" }
-            return changed ? "Unsaved changes" : "Fetched from Hyundai"
+            if store.departureError != nil { return tr("Check departure schedule", "Kontroller avreiseplanen") }
+            return changed ? tr("Unsaved changes", "Ulagrede endringer") : tr("Fetched from Hyundai", "Hentet fra Hyundai")
         }
     }
 

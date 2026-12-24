@@ -11,12 +11,12 @@ extension CarStore {
             snapshot.availability = .loginRequired
             return snapshot
         }
-        return WidgetSnapshot(availability: .ready, vehicleName: vehicle?.name ?? "IONIQ 5",
+        return WidgetSnapshot(availability: .ready, vehicleName: vehicle?.displayName ?? "IONIQ 5",
             battery: status.battery, rangeKM: status.rangeKM, charging: status.charging,
             reportedAt: status.reportedAt, readFailed: statusReadFailed, demo: demo,
             vehicleID: vehicle?.id, locked: status.locked, climateOn: status.climateOn,
             summerTemperature: presets.summer.temperature, winterTemperature: presets.winter.temperature,
-            activity: widgetActivity, cabinTarget: status.cabinTarget).sanitized()
+            activity: widgetActivity, cabinTarget: status.cabinTarget, odometerKM: status.odometerKM).sanitized()
     }
 }
 
