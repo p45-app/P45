@@ -24,7 +24,7 @@ final class SigningMonitor: ObservableObject {
 
     func scheduleReminder(requestPermission: Bool = false) async {
         let center = UNUserNotificationCenter.current()
-        reminderError = false
+        if reminder { reminderError = false }
         UserDefaults.standard.set(reminder, forKey: "expiryReminder")
         guard reminder, let expires else {
             center.removePendingNotificationRequests(withIdentifiers: [Self.reminderID])
@@ -41,6 +41,12 @@ final class SigningMonitor: ObservableObject {
                 }
             }
             guard reminder, !Task.isCancelled else { return }
+            let settings = await center.notificationSettings()
+            guard reminder, !Task.isCancelled else { return }
+            guard settings.authorizationStatus != .denied else {
+                reminderError = true
+                return
+            }
             let remaining = expires.timeIntervalSinceNow
             guard remaining > 0 else { return }
             let marker = "p45.expiryAlertDate"

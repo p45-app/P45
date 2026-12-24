@@ -14,7 +14,11 @@ struct LocationView: View {
                            coordinate: CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude)).tint(.mint)
                 }.id("\(coordinate.latitude),\(coordinate.longitude)").clipShape(RoundedRectangle(cornerRadius: 22))
             } else {
-                ContentUnavailableView(tr("Location unknown", "Posisjon ukjent"), systemImage: "mappin.slash", description: Text(tr("Get the last known location from Hyundai.", "Hent bilens sist kjente posisjon fra Hyundai.")))
+                ContentUnavailableView {
+                    Label(tr("Location unknown", "Posisjon ukjent"), systemImage: "mappin.slash")
+                } description: {
+                    Text(tr("Get the last known location from Hyundai.", "Hent bilens sist kjente posisjon fra Hyundai."))
+                }
                     .frame(maxHeight: .infinity)
             }
             HStack(spacing: 12) {
