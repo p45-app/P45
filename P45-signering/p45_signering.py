@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Forny en privat P45-installasjon med Xcode på macOS."""
+from contextlib import contextmanager, nullcontext
 import argparse
 import datetime as dt
 import fcntl
@@ -130,6 +131,78 @@ def renewal_days():
     return load(POLICY).get("days", 3)
 
 
+def project_team(config):
+    text = (Path(config["project"]) / "project.pbxproj").read_text()
+    teams = set(re.findall(r'\bDEVELOPMENT_TEAM\s*=\s*"?([A-Z0-9]{10})"?\s*;', text))
+    return teams.pop() if len(teams) == 1 else None
+
+
+def matches_profile(profile, team, bundle, device):
+    rights = profile.get("Entitlements", {})
+    return (profile.get("TeamIdentifier") == [team]
+            and rights.get("get-task-allow") is True
+            and rights.get("application-identifier") in (team + "." + bundle, team + "." + bundle + ".widgets")
+            and device.lower() in [item.lower() for item in profile.get("ProvisionedDevices", [])])
+
+
+def profile_caches():
+    library = Path.home() / "Library"
+    return [library / "Developer/Xcode/UserData/Provisioning Profiles",
+            library / "MobileDevice/Provisioning Profiles"]
+
+
+def restore_profiles():
+    for index, directory in enumerate(profile_caches()):
+        backup = BASE / "profile-backup" / str(index)
+        for saved in backup.glob("*.mobileprovision"):
+            if saved.is_symlink() or not saved.is_file():
+                continue
+            directory.mkdir(parents=True, exist_ok=True)
+            target = directory / saved.name
+            try:
+                # Never overwrite a profile Xcode downloaded during the build.
+                os.link(saved, target)
+            except FileExistsError:
+                if target.is_symlink() or target.read_bytes() != saved.read_bytes():
+                    archive = BASE / "profile-backup" / "replaced"
+                    archive.mkdir(parents=True, exist_ok=True)
+                    saved.rename(archive / (secrets.token_hex(8) + "-" + saved.name))
+                    continue
+            saved.unlink()
+
+
+@contextmanager
+def fresh_profiles(config, old):
+    team = project_team(config)
+    if not team or not old.get("bundle") or old.get("device") != config["device"]:
+        note("Uklart team eller enhet. Lar lokale profiler ligge.")
+        yield
+        return
+    count = 0
+    try:
+        for index, directory in enumerate(profile_caches()):
+            for path in directory.glob("*.mobileprovision"):
+                if path.is_symlink() or not path.is_file():
+                    continue
+                original = path.stat()
+                try:
+                    profile = plistlib.loads(run(["/usr/bin/security", "cms", "-D", "-i", str(path)], binary=True))
+                except (RuntimeError, plistlib.InvalidFileException, ValueError):
+                    continue
+                if not matches_profile(profile, team, old["bundle"], config["device"]):
+                    continue
+                backup = BASE / "profile-backup" / str(index)
+                backup.mkdir(parents=True, exist_ok=True)
+                if path.stat() != original:
+                    continue
+                path.rename(backup / path.name)
+                count += 1
+        note(f"Manuell fornyelse. La til side {count} lokale P45-profiler før Xcode-bygg.")
+        yield
+    finally:
+        restore_profiles()
+
+
 def record_result(result):
     save(RESULT, {"result": result, "at": time.time()})
 
@@ -148,19 +221,19 @@ def install(config, first=False, automatic=False, force=False):
         record_result("building")
     note("Bygger og signerer P45 og widgeten med Xcode.")
     if force:
-        # Ignore previous build artifacts, leaving Xcode's shared profile store intact.
         with tempfile.TemporaryDirectory(prefix="manual-", dir=BASE) as folder:
-            build_and_install(config, old, first, automatic, Path(folder))
+            build_and_install(config, old, first, automatic, Path(folder), refresh=True)
     else:
         build_and_install(config, old, first, automatic, BASE)
 
 
-def build_and_install(config, old, first, automatic, build_root):
+def build_and_install(config, old, first, automatic, build_root, refresh=False):
     products = build_root / "produkter"
-    run([XCODE, "-project", config["project"], "-scheme", "OpenBlue", "-configuration", "Debug",
-         "-destination", "id=" + config["device"], "-destination-timeout", "30",
-         "-xcconfig", str(PAIRING), "-derivedDataPath", str(build_root / "DerivedData"), "-allowProvisioningUpdates",
-         "-allowProvisioningDeviceRegistration", "CONFIGURATION_BUILD_DIR=" + str(products), "build"])
+    with fresh_profiles(config, old) if refresh else nullcontext():
+        run([XCODE, "-project", config["project"], "-scheme", "OpenBlue", "-configuration", "Debug",
+             "-destination", "id=" + config["device"], "-destination-timeout", "30",
+             "-xcconfig", str(PAIRING), "-derivedDataPath", str(build_root / "DerivedData"), "-allowProvisioningUpdates",
+             "-allowProvisioningDeviceRegistration", "CONFIGURATION_BUILD_DIR=" + str(products), "build"])
     app = products / "OpenBlue.app"
     widget = app / "PlugIns/P45Widgets.appex"
     if not widget.is_dir():
@@ -330,7 +403,7 @@ def status():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("handling", choices=["oppsett", "status", "forny", "stopp", "listen"])
+    parser.add_argument("handling", choices=["oppdater", "oppsett", "status", "forny", "stopp", "listen"])
     parser.add_argument("prosjektmappe", nargs="?", type=Path)
     parser.add_argument("--automatisk", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--force", action="store_true", help=argparse.SUPPRESS)
@@ -352,6 +425,14 @@ def main():
             if args.handling == "forny":
                 return
             raise RuntimeError("En signeringsjobb kjører allerede.")
+        restore_profiles()  # Recover after a killed build or a power loss.
+        if args.handling == "oppdater":
+            if not SCRIPT.is_file() or not CONFIG.is_file() or not PAIRING.is_file():
+                raise RuntimeError("Fant ikke eksisterende P45-oppsett.")
+            atomic_write(BASE / "p45_signering.previous.py", SCRIPT.read_bytes())
+            atomic_write(SCRIPT, Path(__file__).read_bytes())
+            note("Mac-hjelperen er oppdatert. Trykk Forny nå i P45.")
+            return
         if args.handling == "oppsett":
             setup(args.prosjektmappe)
         elif args.handling == "stopp":

@@ -18,3 +18,9 @@ Open **Vis signeringsstatus.command** for logs. To unload both jobs use Terminal
 P45 0.15.1 shows the build and installation stages, the time of the last completed attempt and the resulting expiry. If Xcode returns the same or an earlier expiry, the helper keeps the existing installation. A cooldown message means no new job started. A missing reply means the result is unknown. Update the Mac helper together with the app for live progress.
 
 **Renew now** works even outside the automatic renewal window. Each manual attempt uses a fresh build directory. An automatic check cannot block a subsequent manual attempt once the job has completed. Repeated manual requests have a 60-second cooldown. Xcode still controls provisioning and may reuse a valid profile. Renewal only installs a build when the earlier of the app and widget expiry dates moves forward.
+
+### Update the Mac helper for P45 0.15.1
+
+Run **Oppdater Mac-hjelper.command** once on the paired Mac. This replaces the helper used by the next signing job and saves a copy of the previous script. No new phone installation or pairing is required to enable the change.
+
+For manual requests the helper follows [Apple’s guidance for requesting a new profile](https://developer.apple.com/help/account/provisioning-profiles/edit-download-or-delete-profiles/). During the Xcode build it temporarily sets aside cached development profiles matching the configured team, device and exact app or widget ID. Wildcards and unrelated profiles stay in place. Backups are restored after the build or on the next job after an interruption. New downloads take precedence if filenames collide. The log shows how many cached profiles were matched. Apple may still return the same expiry. Scheduled checks keep their normal cache behavior.
