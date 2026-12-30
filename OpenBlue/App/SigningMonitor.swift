@@ -6,6 +6,8 @@ import UserNotifications
 @MainActor
 final class SigningMonitor: ObservableObject {
     @Published private(set) var message = tr("Looking for Mac…", "Ser etter Mac …")
+    @Published private(set) var symbol = "desktopcomputer"
+    @Published private(set) var tint = Color.secondary
     @Published private(set) var checking = false
     @Published private(set) var installed: Date?
     @Published private(set) var renewing = false
@@ -86,6 +88,8 @@ final class SigningMonitor: ObservableObject {
     }()
 
     private struct Reply: Decodable {
+        let retryAt: Double?
+        let attemptAt: Double?
         let days: Int?
         let lastAutomatic: Double?
         let installed: Double
@@ -94,12 +98,15 @@ final class SigningMonitor: ObservableObject {
         let result: String
     }
 
-    func check(manual: Bool = false) {
+    func check(manual: Bool = false, poll: Bool = false) {
         guard paired, !checking else { return }
         followUp?.cancel()
         checking = true
         connected = false
-        message = tr("Looking for Mac…", "Ser etter Mac …")
+        if !renewing {
+            tint = .secondary
+            message = manual ? tr("Requesting renewal…", "Ber Macen om fornyelse …") : tr("Looking for Mac…", "Ser etter Mac …")
+        }
         let key = SymmetricKey(data: Data(secret.utf8))
         let suffix = SHA256.hash(data: Data(secret.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
         let endpoint = NWEndpoint.service(name: "P45-" + suffix, type: "_p45renew._tcp",
@@ -108,7 +115,7 @@ final class SigningMonitor: ObservableObject {
         parameters.requiredInterfaceType = .wifi
         let link = NWConnection(to: endpoint, using: parameters)
         connection = link
-        let operation = manual ? "M" : String(days)
+        let operation = poll ? "S" : (manual ? "M" : String(days))
         link.start(queue: .main)
         link.receive(minimumIncompleteLength: 32, maximumLength: 32) { [weak self] challenge, _, _, error in
             guard error == nil, let challenge, challenge.count == 32 else {
@@ -144,7 +151,9 @@ final class SigningMonitor: ObservableObject {
         checking = false
         renewing = false
         guard let reply else {
-            message = tr("Mac unavailable. Check Wi-Fi and Local Network access.", "Finner ikke Macen. Sjekk Wi-Fi og tilgang til lokalt nettverk.")
+            symbol = "wifi.exclamationmark"
+            tint = .orange
+            message = tr("No reply from Mac. Status unknown. Check Wi-Fi and Local Network access.", "Macen svarer ikke. Status ukjent. Sjekk Wi-Fi og tilgang til lokalt nettverk.")
             return
         }
         connected = true
@@ -152,17 +161,38 @@ final class SigningMonitor: ObservableObject {
         lastAutomatic = reply.lastAutomatic.map { Date(timeIntervalSince1970: $0) }
         renewing = reply.running
         installed = Date(timeIntervalSince1970: reply.installed)
+        let at = reply.attemptAt.map { displayOptions.timestamp(Date(timeIntervalSince1970: $0), seconds: true) }
+        let last = at.map { tr("Last attempt · ", "Siste forsøk · ") + $0 + "\n" } ?? ""
         if reply.running {
-            message = tr("Renewing on Mac… P45 may close during installation.", "Fornyer på Macen … P45 kan lukkes under installasjonen.")
+            tint = .mint
+            message = reply.result == "installing"
+                ? tr("Installing on iPhone… P45 may close.", "Installerer på iPhone … P45 kan lukkes.")
+                : tr("Building and signing on Mac…", "Bygger og signerer på Macen …")
             followUp = Task { [weak self] in
-                do { try await Task.sleep(for: .seconds(10)) } catch { return }
-                self?.check()
+                do { try await Task.sleep(for: .seconds(4)) } catch { return }
+                self?.check(poll: true)
             }
-        } else if reply.result == "failed" {
-            message = tr("Renewal failed. Connect by USB and check the Mac signing log.", "Fornyelsen feilet. Koble til med kabel og sjekk loggen på Macen.")
+        } else if let retry = reply.retryAt {
+            let time = displayOptions.time(Date(timeIntervalSince1970: retry), seconds: true)
+            symbol = "clock"
+            tint = .orange
+            message = tr("No new attempt. Try again after ", "Nytt forsøk ble ikke startet. Prøv igjen etter ") + time
+        } else if reply.result == "failed" || reply.result == "interrupted" {
+            symbol = "exclamationmark.triangle.fill"
+            tint = .red
+            message = last + tr("Renewal failed or stopped. Connect by USB and check the Mac signing log.", "Fornyelsen feilet eller ble avbrutt. Koble til med kabel og sjekk signeringsloggen på Macen.")
         } else if reply.result == "unchanged" {
-            message = tr("Xcode reused the profile. The Mac will retry when due.", "Xcode brukte samme profil. Macen prøver igjen senere.")
+            symbol = "calendar.badge.clock"
+            tint = .orange
+            let deadline = displayOptions.timestamp(Date(timeIntervalSince1970: reply.expires))
+            message = last + tr("Xcode did not extend the profile. Valid until ", "Xcode forlenget ikke profilen. Gyldig til ") + deadline
+        } else if reply.result == "installed" {
+            symbol = "checkmark.circle.fill"
+            tint = .green
+            message = last + tr("Renewed and installed. Valid until ", "Fornyet og installert. Gyldig til ") + displayOptions.timestamp(Date(timeIntervalSince1970: reply.expires))
         } else {
+            symbol = "desktopcomputer"
+            tint = .secondary
             message = tr("Mac connected", "Mac tilkoblet")
         }
     }
@@ -205,8 +235,14 @@ struct SigningView: View {
                 if signing.syncedDays != signing.days {
                     Text(tr("Changes take effect when the Mac confirms them.", "Endringer trer i kraft når Macen bekrefter dem.")).font(.caption)
                 }
-                Label(signing.message, systemImage: signing.connected ? "desktopcomputer" : "wifi")
-                    .font(.footnote).foregroundStyle(.secondary)
+                HStack(alignment: .top, spacing: 10) {
+                    if signing.checking || signing.renewing {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: signing.symbol).foregroundStyle(signing.tint)
+                    }
+                    Text(signing.message).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                }
                 Button(tr("Renew now", "Forny nå")) { signing.check(manual: true) }
                     .buttonStyle(.borderedProminent).disabled(signing.checking || signing.renewing)
             } else {

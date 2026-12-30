@@ -130,6 +130,10 @@ def renewal_days():
     return load(POLICY).get("days", 3)
 
 
+def record_result(result):
+    save(RESULT, {"result": result, "at": time.time()})
+
+
 def install(config, first=False, automatic=False, force=False):
     old = load(STATE)
     now = time.time()
@@ -140,6 +144,8 @@ def install(config, first=False, automatic=False, force=False):
     if not first and not force and days and old.get("device") == config["device"] and old.get("expires", 0) > now + days * DAY:
         note(f"Sjekk fullført. Neste fornyelsesforsøk fra {stamp(old['expires'] - days * DAY)}.")
         return
+    if not first:
+        record_result("building")
     note("Bygger og signerer P45 og widgeten med Xcode.")
     products = BASE / "produkter"
     run([XCODE, "-project", config["project"], "-scheme", "OpenBlue", "-configuration", "Debug",
@@ -164,6 +170,8 @@ def install(config, first=False, automatic=False, force=False):
     if not first and same_phone and expires <= old["expires"]:
         note(f"Xcode gjenbrukte en profil. Utløp er fortsatt {stamp(old['expires'])}. Prøver igjen ved neste kjøring.")
         return
+    if not first:
+        record_result("installing")
     note(f"Installerer {bundle_id} på valgt enhet. Tidligste profilutløp er {stamp(expires)}.")
     run([XCRUN, "devicectl", "device", "install", "app", "--timeout", "180", "--device", config["device"], str(app)])
     installed = time.time()
@@ -223,7 +231,7 @@ class SigningRequest(socketserver.BaseRequestHandler):
             self.request.sendall(challenge)
             with self.request.makefile("rb") as stream:
                 request = stream.read(65)
-            if len(request) != 65 or request[:1] not in (b"A", b"M", b"0", b"1", b"2", b"3", b"4", b"5"):
+            if len(request) != 65 or request[:1] not in (b"A", b"M", b"S", b"0", b"1", b"2", b"3", b"4", b"5"):
                 return
             expected = hmac.digest(key, b"request" + challenge + request[:33], "sha256")
             if not hmac.compare_digest(request[33:], expected):
@@ -232,7 +240,7 @@ class SigningRequest(socketserver.BaseRequestHandler):
                 requested = int(request[:1])
                 if requested != renewal_days():
                     save(POLICY, {"days": requested})
-            response = self.server.check(request[:1] == b"M")
+            response = self.server.check(request[:1] == b"M", request[:1] == b"S")
             body = json.dumps(response).encode()
             tag = hmac.digest(key, b"response" + challenge + request[:33] + body, "sha256")
             self.request.sendall(tag + body)
@@ -253,20 +261,31 @@ class SigningServer(socketserver.TCPServer):
         self.next_attempt = 0
         super().__init__(("::", 0), SigningRequest)
 
-    def check(self, manual):
+    def check(self, manual, status_only=False):
         state = load(STATE)
         now = time.time()
         running = self.worker is not None and self.worker.poll() is None
+        # The six-hour launch agent may own the job independently of this server.
+        with (STATE.parent / "jobb.lock").open("a") as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                running = True
         days = renewal_days()
         due = days > 0 and state["expires"] <= now + days * DAY
-        if not running and (manual or due) and now >= self.next_attempt:
+        if not status_only and not running and (manual or due) and now >= self.next_attempt:
             args = ["/usr/bin/python3", str(SCRIPT), "forny", "--force" if manual else "--automatisk"]
             self.worker = subprocess.Popen(args)
             self.next_attempt = now + (60 if manual else 900)
             running = True
-        return {"days": days, "lastAutomatic": state.get("last_automatic"),
+        attempt = load(RESULT)
+        result = attempt.get("result", "")
+        if result in ("building", "installing") and not running:
+            result = "interrupted"
+        retry = self.next_attempt if manual and not running and now < self.next_attempt else None
+        return {"retryAt": retry, "attemptAt": attempt.get("at"), "days": days, "lastAutomatic": state.get("last_automatic"),
                 "installed": state["installed"], "expires": state["expires"],
-                "running": running, "result": load(RESULT).get("result", "")}
+                "running": running, "result": result}
 
 
 def listen():
@@ -340,12 +359,12 @@ def main():
             try:
                 install(config, automatic=args.automatisk, force=args.force)
             except Exception:
-                save(RESULT, {"result": "failed"})
+                record_result("failed")
                 raise
             if load(STATE) != before:
-                save(RESULT, {"result": "installed"})
+                record_result("installed")
             elif args.force or (renewal_days() and before.get("expires", 0) <= time.time() + renewal_days() * DAY):
-                save(RESULT, {"result": "unchanged"})
+                record_result("unchanged")
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ struct SettingsView: View {
             section(tr("Signing", "Signering"), "checkmark.seal") { SigningView() }
             section(tr("Security & privacy", "Sikkerhet og personvern"), "lock.shield") { privacy }
             section(tr("About", "Om"), "info.circle") {
-                Text("P45 0.15.0").font(.title.bold())
+                Text("P45 0.15.1").font(.title.bold())
                 Text(tr("Independent European myHyundai client. Unaffiliated with Hyundai.", "Uavhengig app for myHyundai i Europa. Ikke tilknyttet Hyundai."))
             }
             Spacer(minLength: 8)

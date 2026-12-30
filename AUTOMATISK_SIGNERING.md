@@ -14,3 +14,5 @@ Open **Vis signeringsstatus.command** for logs. To unload both jobs use Terminal
 ```bash
 /usr/bin/python3 "$HOME/Library/Application Support/P45-signering/p45_signering.py" stopp
 ```
+
+P45 0.15.1 shows the build and installation stages, the time of the last completed attempt and the resulting expiry. If Xcode returns the same or an earlier expiry, the helper keeps the existing installation. A cooldown message means no new job started. A missing reply means the result is unknown. Update the Mac helper together with the app for live progress.
