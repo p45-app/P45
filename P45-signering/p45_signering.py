@@ -197,7 +197,7 @@ def fresh_profiles(config, old):
                     continue
                 path.rename(backup / path.name)
                 count += 1
-        note(f"Manuell fornyelse. La til side {count} lokale P45-profiler før Xcode-bygg.")
+        note(f"Fornyelse. La til side {count} lokale P45-profiler før Xcode-bygg.")
         yield
     finally:
         restore_profiles()
@@ -220,8 +220,9 @@ def install(config, first=False, automatic=False, force=False):
     if not first:
         record_result("building")
     note("Bygger og signerer P45 og widgeten med Xcode.")
-    if force:
-        with tempfile.TemporaryDirectory(prefix="manual-", dir=BASE) as folder:
+    if force or (automatic and not first):
+        prefix = "automatic-" if automatic else "manual-"
+        with tempfile.TemporaryDirectory(prefix=prefix, dir=BASE) as folder:
             build_and_install(config, old, first, automatic, Path(folder), refresh=True)
     else:
         build_and_install(config, old, first, automatic, BASE)
