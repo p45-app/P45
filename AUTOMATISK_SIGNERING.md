@@ -16,3 +16,5 @@ Open **Vis signeringsstatus.command** for logs. To unload both jobs use Terminal
 ```
 
 P45 0.15.1 shows the build and installation stages, the time of the last completed attempt and the resulting expiry. If Xcode returns the same or an earlier expiry, the helper keeps the existing installation. A cooldown message means no new job started. A missing reply means the result is unknown. Update the Mac helper together with the app for live progress.
+
+**Renew now** works even outside the automatic renewal window. Each manual attempt uses a fresh build directory. An automatic check cannot block a subsequent manual attempt once the job has completed. Repeated manual requests have a 60-second cooldown. Xcode still controls provisioning and may reuse a valid profile. Renewal only installs a build when the earlier of the app and widget expiry dates moves forward.

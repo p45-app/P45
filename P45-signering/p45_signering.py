@@ -147,10 +147,19 @@ def install(config, first=False, automatic=False, force=False):
     if not first:
         record_result("building")
     note("Bygger og signerer P45 og widgeten med Xcode.")
-    products = BASE / "produkter"
+    if force:
+        # Ignore previous build artifacts, leaving Xcode's shared profile store intact.
+        with tempfile.TemporaryDirectory(prefix="manual-", dir=BASE) as folder:
+            build_and_install(config, old, first, automatic, Path(folder))
+    else:
+        build_and_install(config, old, first, automatic, BASE)
+
+
+def build_and_install(config, old, first, automatic, build_root):
+    products = build_root / "produkter"
     run([XCODE, "-project", config["project"], "-scheme", "OpenBlue", "-configuration", "Debug",
          "-destination", "id=" + config["device"], "-destination-timeout", "30",
-         "-xcconfig", str(PAIRING), "-derivedDataPath", str(BASE / "DerivedData"), "-allowProvisioningUpdates",
+         "-xcconfig", str(PAIRING), "-derivedDataPath", str(build_root / "DerivedData"), "-allowProvisioningUpdates",
          "-allowProvisioningDeviceRegistration", "CONFIGURATION_BUILD_DIR=" + str(products), "build"])
     app = products / "OpenBlue.app"
     widget = app / "PlugIns/P45Widgets.appex"
@@ -259,6 +268,7 @@ class SigningServer(socketserver.TCPServer):
         self.key = pairing_key().encode()
         self.worker = None
         self.next_attempt = 0
+        self.next_manual = 0
         super().__init__(("::", 0), SigningRequest)
 
     def check(self, manual, status_only=False):
@@ -273,16 +283,19 @@ class SigningServer(socketserver.TCPServer):
                 running = True
         days = renewal_days()
         due = days > 0 and state["expires"] <= now + days * DAY
-        if not status_only and not running and (manual or due) and now >= self.next_attempt:
+        ready_at = self.next_manual if manual else self.next_attempt
+        if not status_only and not running and (manual or due) and now >= ready_at:
             args = ["/usr/bin/python3", str(SCRIPT), "forny", "--force" if manual else "--automatisk"]
             self.worker = subprocess.Popen(args)
-            self.next_attempt = now + (60 if manual else 900)
+            if manual:
+                self.next_manual = now + 60
+            self.next_attempt = now + 900
             running = True
         attempt = load(RESULT)
         result = attempt.get("result", "")
         if result in ("building", "installing") and not running:
             result = "interrupted"
-        retry = self.next_attempt if manual and not running and now < self.next_attempt else None
+        retry = self.next_manual if manual and not running and now < self.next_manual else None
         return {"retryAt": retry, "attemptAt": attempt.get("at"), "days": days, "lastAutomatic": state.get("last_automatic"),
                 "installed": state["installed"], "expires": state["expires"],
                 "running": running, "result": result}
